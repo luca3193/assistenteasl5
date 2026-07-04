@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assistente ASL5</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="app-title">
+        <span class="logo">Assistente ASL5</span>
+        <span class="status">
+          <span class="status-dot"></span>
+          Online
+        </span>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <section class="chat-panel" id="chatPanel">
+        <div class="message message-system">
+          <div class="message-content">
+            Benvenuto nell'assistente ASL5. Scrivi una domanda oppure scegli una voce tra le categorie.
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <h2>Categorie</h2>
+        <div class="tiles">
+          <button class="tile" data-question="Domande frequenti">
+            <span>Domande frequenti</span>
+          </button>
+          <button class="tile" data-question="Ospedali">
+            <span>Ospedali</span>
+          </button>
+          <button class="tile" data-question="Prenotazioni">
+            <span>Prenotazioni</span>
+          </button>
+          <button class="tile" data-question="Numeri utili">
+            <span>Numeri utili</span>
+          </button>
+          <button class="tile" data-question="Modulistica">
+            <span>Modulistica</span>
+          </button>
+          <button class="tile" data-question="Case della Comunità">
+            <span>Case della Comunità</span>
+          </button>
+        </div>
+
+        <div class="info-box">
+          <h3>Fonte ufficiale</h3>
+          <p>
+            Le informazioni vengono recuperate dal sito istituzionale<br />
+            <a href="https://www.asl5.liguria.it/" target="_blank" rel="noopener">asl5.liguria.it</a>.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="app-footer">
+      <div class="input-bar">
+        <button class="icon-button" id="micButton" aria-label="Dettatura vocale" disabled>
+          🎤
+        </button>
+        <input
+          type="text"
+          id="questionInput"
+          placeholder="Scrivi una domanda..."
+          autocomplete="off"
+        />
+        <button class="primary-button" id="sendButton">Invia</button>
+      </div>
+      <div class="helper-actions">
+        <button class="helper-button" id="copyLast">Copia risposta</button>
+        <button class="helper-button" id="shareLast">Condividi</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
