@@ -1,4 +1,4 @@
-# Assistente ASL5 2.5
+# Assistente ASL5 2.6
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -77,3 +77,17 @@ Fonti tecniche:
 ## Esempio di orientamento per esame specialistico
 
 La scheda locale **Cistoscopia: Urologia a Sarzana** associa l'esame all'attività ambulatoriale di Urologia dell'Ospedale San Bartolomeo di Sarzana (Padiglione 0), con prenotazione CUP per le cistoscopie programmate. Riferimenti ufficiali: [Urologia](https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto.aspx?rid=67) e [Ambulatori di Urologia](https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=67).
+
+
+## Catalogo orientativo esami e sedi (versione 2.6)
+
+La guida locale include collegamenti verificati tra alcune prestazioni e le strutture ASL5:
+- Cistoscopia: Urologia, Ospedale San Bartolomeo di Sarzana.
+- ECG, ecocardiogramma, Holter ed ECG da sforzo: Cardiologia, Ospedale Sant'Andrea di La Spezia.
+- Gastroscopia e colonscopia: Gastroenterologia, Ospedale Sant'Andrea di La Spezia.
+- Spirometria e prove di funzionalità respiratoria: Pneumologia, Ospedale San Bartolomeo di Sarzana.
+- EEG ed EMG: Neurologia, Ospedale Sant'Andrea di La Spezia.
+- OCT, pachimetria e fluorangiografia: Oftalmologia, Ospedale San Bartolomeo di Sarzana.
+- Radiografie, ecografie, TC e RM: sedi multiple (Sant'Andrea, San Bartolomeo, San Nicolò); l'esame preciso determina la sede.
+
+Le schede riportano le modalità di prenotazione solo quando indicate nella pagina ASL5. Per i casi non documentati l'assistente deve dichiarare il limite o chiedere un dettaglio, senza inventare percorsi. Le corrispondenze non sono un catalogo completo di tutte le prestazioni aziendali.
