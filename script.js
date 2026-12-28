@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.5.0
+ * Assistente ASL5 2.6.0
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -74,6 +74,95 @@ const KNOWLEDGE_BASE = [
       {label:'Ospedale San Bartolomeo – sede e contatti', url:'https://www.asl5.liguria.it/PerilCittadino/Ospedale.aspx'}
     ],
     source: 'ASL5 Spezzino · Urologia, ambulatori e Presidio ospedaliero'
+  },
+  {
+    id: 'cardiologia-esami', title: 'Esami cardiologici: ECG, Holter ed ecocardiogramma', category: 'Esami e ambulatori specialistici',
+    keywords: ['ecg', 'elettrocardiogramma', 'elettrocardiografia', 'holter', 'holter cardiaco', 'holter pressorio', 'ecocardiogramma', 'ecocardiografia', 'ecocardio', 'ecostress', 'ecocardiogramma da stress', 'elettrocardiogramma da sforzo', 'ecg da sforzo', 'test da sforzo', 'ergometria', 'aritmologia'],
+    paragraphs: [
+      'ECG, ecocardiografia, ECG dinamico Holter ed ECG da sforzo rientrano nell’attività strumentale ambulatoriale della Cardiologia ASL5. La pagina ASL5 indica la prenotazione tramite CUP per queste prestazioni.',
+      'La sede della Cardiologia è l’Ospedale Sant’Andrea di La Spezia, Padiglione 2. L’ambulatorio di Ergometria è prenotabile tramite CUP; per l’ambulatorio di Aritmologia la pagina indica invece una modalità di prenotazione diretta.',
+      'Per prenotare le prestazioni cardiologiche indicate tramite CUP puoi chiamare il Numero Unico Regionale 010 5383400, dal lunedì al venerdì dalle 8:00 alle 18:00. Segui sempre la sede riportata sulla prenotazione.'
+    ],
+    links: [
+      {label:'Cardiologia ASL5 – sede e attività', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto.aspx?rid=12'},
+      {label:'Cardiologia – ambulatori e modalità di prenotazione', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=12'},
+      {label:'Modalità di prenotazione CUP', url:'https://www.asl5.liguria.it/PerilCittadino/Prenotazioniticketesenzioni/Modalit%C3%A0prenotazione-punticup.aspx'}
+    ],
+    source: 'ASL5 Spezzino · Cardiologia e Cardiologia - Ambulatori'
+  },
+  {
+    id: 'gastro-endoscopia', title: 'Gastroscopia e colonscopia: Gastroenterologia', category: 'Esami e ambulatori specialistici',
+    keywords: ['gastroscopia', 'gastroscopie', 'esofagogastroduodenoscopia', 'esofago gastro duodenoscopia', 'egds', 'colonscopia', 'colonscopie', 'colonscopia con biopsia', 'endoscopia digestiva', 'endoscopia gastrointestinale', 'polipectomia intestinale', 'gastroenterologia'],
+    paragraphs: [
+      'Gastroscopia (esofago-gastro-duodenoscopia) e colonscopia sono indicate da ASL5 tra gli esami endoscopici di primo livello erogati in regime ambulatoriale dalla Gastroenterologia. La pagina degli ambulatori indica la prenotazione tramite CUP.',
+      'La sede della Gastroenterologia è l’Ospedale Sant’Andrea di La Spezia, Padiglione 6.',
+      'Per gli esami endoscopici di primo livello puoi chiedere la prenotazione tramite il Numero Unico Regionale CUP 010 5383400, dal lunedì al venerdì dalle 8:00 alle 18:00. Alcuni percorsi particolari, come gli approfondimenti di screening o le procedure operative, possono seguire un iter diverso: fai riferimento alle istruzioni ricevute.'
+    ],
+    links: [
+      {label:'Gastroenterologia ASL5 – attività e sede', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto.aspx?rid=32'},
+      {label:'Gastroenterologia – ambulatori e attività endoscopica', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=32'},
+      {label:'Consensi informati Gastroenterologia', url:'https://www.asl5.liguria.it/ChiSiamo/RiskManagement/ConsensiInformati/GASTROENTEROLOGIA.aspx'}
+    ],
+    source: 'ASL5 Spezzino · Gastroenterologia e Gastroenterologia - Ambulatori'
+  },
+  {
+    id: 'pneumologia-esami', title: 'Spirometria e prove respiratorie: Pneumologia', category: 'Esami e ambulatori specialistici',
+    keywords: ['spirometria', 'spirometrie', 'spirometria semplice', 'spirometria globale', 'spirometria con volume residuo', 'prova broncodilatazione', 'test broncodilatazione', 'diffusione co', 'dlco', 'emogasanalisi', 'polisonnografia', 'polisonnogramma', 'saturimetria notturna', 'pneumologia', 'broncoscopia', 'videobroncoscopia'],
+    paragraphs: [
+      'La Pneumologia ASL5 esegue esami di funzionalità respiratoria. La pagina degli ambulatori indica la prenotazione tramite CUP per spirometria semplice o con volume residuo, diffusione del CO, spirometria con test di broncodilatazione ed emogasanalisi arteriosa.',
+      'La sede della Pneumologia è l’Ospedale San Bartolomeo di Sarzana, Padiglione 0.',
+      'Per le prestazioni indicate come CUP puoi chiamare il Numero Unico Regionale 010 5383400, dal lunedì al venerdì dalle 8:00 alle 18:00. Alcuni esami specialistici, come la broncoscopia, richiedono una visita o una valutazione dello specialista e seguono una prenotazione diretta.'
+    ],
+    links: [
+      {label:'Pneumologia ASL5 – sede e attività', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto.aspx?rid=53'},
+      {label:'Pneumologia – ambulatori, esami e prenotazioni', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=53'},
+      {label:'Modalità di prenotazione CUP', url:'https://www.asl5.liguria.it/PerilCittadino/Prenotazioniticketesenzioni/Modalit%C3%A0prenotazione-punticup.aspx'}
+    ],
+    source: 'ASL5 Spezzino · Pneumologia e Pneumologia - Ambulatori'
+  },
+  {
+    id: 'neurologia-esami', title: 'EEG ed elettromiografia: Neurologia', category: 'Esami e ambulatori specialistici',
+    keywords: ['eeg', 'elettroencefalogramma', 'elettroencefalografia', 'elettromiografia', 'emg', 'potenziali evocati', 'p.e.', 'doppler neurologico', 'neurologia', 'elettromiografico'],
+    paragraphs: [
+      'ASL5 elenca tra le attività ambulatoriali della Neurologia l’ambulatorio EEG, l’ambulatorio EMG e potenziali evocati (P.E.) e l’ambulatorio Doppler.',
+      'La sede della Neurologia è l’Ospedale Sant’Andrea di La Spezia, Padiglione 6.',
+      'La pagina istituzionale consultata conferma gli ambulatori e la sede, ma non specifica per tutte queste prestazioni la modalità di prenotazione. Controlla la prescrizione e chiedi al CUP quale percorso è previsto per il singolo esame, senza presumere che sia sempre una prenotazione CUP ordinaria.'
+    ],
+    links: [
+      {label:'Neurologia ASL5 – attività e sede', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto.aspx?rid=41'},
+      {label:'Modalità di prenotazione CUP', url:'https://www.asl5.liguria.it/PerilCittadino/Prenotazioniticketesenzioni/Modalit%C3%A0prenotazione-punticup.aspx'}
+    ],
+    source: 'ASL5 Spezzino · Neurologia'
+  },
+  {
+    id: 'oftalmologia-esami', title: 'OCT, pachimetria e altri esami oculistici', category: 'Esami e ambulatori specialistici',
+    keywords: ['oct', 'tomografia a coerenza ottica', 'pachimetria', 'fluorangiografia', 'perimetria', 'schermo di hess', 'topografia corneale', 'microscopia endoteliale', 'conta cellule corneali', 'ecografia oculare', 'oftalmologia', 'esame oculistico'],
+    paragraphs: [
+      'La pagina ASL5 di Oftalmologia indica tra gli esami ambulatoriali la fluorangiografia, l’OCT e la pachimetria, prenotabili tramite CUP. Altri esami, come perimetria, schermo di Hess e topografia corneale, possono richiedere prima una visita specialistica e la successiva prenotazione diretta presso l’ambulatorio ortottico.',
+      'La sede dell’Oftalmologia è l’Ospedale San Bartolomeo di Sarzana, Padiglione 0.',
+      'Per OCT, pachimetria e fluorangiografia puoi contattare il CUP al 010 5383400, dal lunedì al venerdì dalle 8:00 alle 18:00. Per gli altri esami segui il percorso indicato dallo specialista.'
+    ],
+    links: [
+      {label:'Oftalmologia ASL5 – sede e reparto', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto.aspx?rid=43'},
+      {label:'Oftalmologia – ambulatori ed esami', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=43'},
+      {label:'Modalità di prenotazione CUP', url:'https://www.asl5.liguria.it/PerilCittadino/Prenotazioniticketesenzioni/Modalit%C3%A0prenotazione-punticup.aspx'}
+    ],
+    source: 'ASL5 Spezzino · Oftalmologia e Oftalmologia - Ambulatori'
+  },
+  {
+    id: 'radiologia-esami', title: 'Radiografie, ecografie, TAC e risonanze', category: 'Esami e ambulatori specialistici',
+    keywords: ['rx', 'radiografia', 'radiografie', 'radiologia', 'tac', 'tc', 'tomografia computerizzata', 'risonanza magnetica', 'rm', 'rmn', 'eco color doppler', 'ecografia', 'ecografie', 'ecografia addome', 'ecografia addominale', 'ecografia tiroide', 'ecografia renale', 'ecografia muscolo scheletrica', 'diagnostica per immagini'],
+    paragraphs: [
+      'ASL5 distribuisce la diagnostica per immagini in più sedi. La pagina della Radiodiagnostica elenca radiologia, ecografia, TC e RM al Sant’Andrea di La Spezia (Padiglione centrale, primo piano); radiologia, ecografia e TC al Padiglione 2 “Da Pozzo” per le attività indicate; radiologia, ecografia, TC e RM al San Bartolomeo di Sarzana (piano terra); radiologia ed ecografia al San Nicolò di Levanto (piano terra).',
+      'La stessa pagina distingue i punti di erogazione e non significa che ogni esame sia eseguibile in ogni sede. Per scegliere correttamente occorre conoscere il tipo di indagine e seguire la sede indicata nella prenotazione.',
+      'Dimmi quale esame devi fare (ad esempio RX torace, ecografia addome, TAC o risonanza magnetica) e, se indicato nella prescrizione, la parte del corpo: posso aiutarti a individuare la sede documentata senza attribuire automaticamente tutti gli esami allo stesso ospedale.'
+    ],
+    links: [
+      {label:'Radiodiagnostica ASL5 – sedi e metodiche', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto.aspx?rid=59'},
+      {label:'Presidio ospedaliero – sedi e indirizzi', url:'https://www.asl5.liguria.it/PerilCittadino/Ospedale.aspx'},
+      {label:'Modalità di prenotazione CUP', url:'https://www.asl5.liguria.it/PerilCittadino/Prenotazioniticketesenzioni/Modalit%C3%A0prenotazione-punticup.aspx'}
+    ],
+    source: 'ASL5 Spezzino · Radiodiagnostica e Presidio ospedaliero'
   },
   {
     id: 'ospedali', title: 'Ospedali e presidi ASL5', category: 'Ospedali e sedi',
@@ -166,7 +255,7 @@ function normalize(value) {
 
 function findAnswer(question) {
   const query = normalize(question);
-  const tokens = query.split(' ').filter(token => token.length > 2 && !['come', 'dove', 'quale', 'quali', 'posso', 'vorrei', 'della', 'delle', 'degli', 'sono', 'fare', 'per', 'una', 'uno', 'che', 'con', 'del', 'alla', 'alle', 'allo', 'nel', 'nella'].includes(token));
+  const tokens = query.split(' ').filter(token => (token.length > 2 || ['rx', 'rm', 'tc'].includes(token)) && !['come', 'dove', 'quale', 'quali', 'posso', 'vorrei', 'della', 'delle', 'degli', 'sono', 'fare', 'per', 'una', 'uno', 'che', 'con', 'del', 'alla', 'alle', 'allo', 'nel', 'nella'].includes(token));
   let ranked = KNOWLEDGE_BASE.map(item => {
     let score = 0;
     const haystack = normalize([item.title, item.category, ...item.keywords].join(' '));
@@ -285,7 +374,7 @@ const QUESTION_STOPWORDS = new Set([
 
 function getRelevantSources(question, limit = 2) {
   const query = normalize(question);
-  const tokens = query.split(' ').filter(token => token.length >= 3 && !QUESTION_STOPWORDS.has(token));
+  const tokens = query.split(' ').filter(token => (token.length >= 3 || ['rx', 'rm', 'tc'].includes(token)) && !QUESTION_STOPWORDS.has(token));
   if (!tokens.length) {
     if (query.includes('ticket')) {
       return KNOWLEDGE_BASE.filter(item => item.id === 'ticket' || item.id === 'esenzioni').slice(0, limit);
@@ -320,7 +409,7 @@ function getRelevantSources(question, limit = 2) {
 }
 
 function getSourcePayload(question) {
-  return getRelevantSources(question, 4).map(item => ({
+  return getRelevantSources(question, 6).map(item => ({
     title: item.title,
     category: item.category,
     text: [...(item.paragraphs || []), ...(item.bullets || [])].join('\n'),
