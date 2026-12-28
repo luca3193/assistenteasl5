@@ -16,7 +16,7 @@ Applicazione web statica e installabile (PWA), realizzata con HTML, CSS e JavaSc
 
 1. Apri il repository `luca3193/assistenteasl5` su GitHub.
 2. Carica i file e le cartelle contenuti in questo pacchetto nella **root** del repository, sovrascrivendo `index.html`, `style.css` e `script.js`.
-3. Mantieni la struttura `assets/` e aggiungi `manifest.webmanifest` e `sw.js` nella root.
+3. Mantieni la cartella `assets/` con `icon.svg` e i file `manifest.webmanifest` e `sw.js` nella root.
 4. Crea un commit sul branch `main`.
 5. In GitHub apri **Settings → Pages**. Se non è già attivo, seleziona **Deploy from a branch**, branch `main`, cartella `/ (root)`, quindi salva.
 6. Dopo la pubblicazione, apri il sito da un URL HTTPS. Il service worker e l'installazione PWA funzionano su HTTPS (o localhost).
