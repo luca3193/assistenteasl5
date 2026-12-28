@@ -19,13 +19,19 @@ const KNOWLEDGE_BASE = [
   },
   {
     id: 'disdetta', title: 'Disdire un appuntamento', category: 'Prenotazioni e CUP',
-    keywords: ['disdire', 'disdico', 'disdetta', 'disdettere', 'annullare', 'annullo', 'annullamento', 'cancellare', 'cancellazione', 'spostare', 'spostamento', 'appuntamento', 'non posso', 'assenza'],
+    keywords: ['disdire', 'disdico', 'disdetta', 'disdettere', 'annullare', 'annullo', 'annullamento', 'cancellare', 'cancellazione', 'spostare', 'spostamento', 'appuntamento', 'non posso', 'assenza', 'mancata disdetta', 'recupero ticket', 'prenoto salute', 'salute simplex'],
     paragraphs: [
-      'Se non puoi presentarti a una prestazione prenotata, la pagina ASL5 sul pagamento ticket indica di comunicare tempestivamente l’assenza, almeno 24 ore prima dell’appuntamento.',
-      'La disdetta può essere comunicata al Numero Unico Regionale 010 5383400, dal lunedì al venerdì (giorni non festivi), dalle 8:00 alle 18:00, oppure presso gli sportelli CUP.'
+      'Per evitare il recupero del ticket in caso di mancata presentazione, l’avviso specifico ASL5 “Recupero del ticket per mancata disdetta”, pubblicato il 22/07/2025, indica di disdire almeno 2 giorni lavorativi prima dell’erogazione della prestazione, escludendo il giorno dell’appuntamento. È consigliabile conservare la ricevuta di avvenuta disdetta.',
+      'ASL5 indica questi canali per disdire: Numero Unico Regionale CUP 010 5383400, dal lunedì al venerdì dalle 8:00 alle 18:00 (festivi esclusi); portale Prenoto Salute, senza necessità di SPID o CIE; app Salute Simplex; sportelli CUP ASL5 e farmacie aderenti al sistema CUP.',
+      'Attenzione: la pagina generale “Pagamento ticket” riporta ancora un’indicazione di 24 ore, in contrasto con l’avviso specifico più recente del 22/07/2025. Per evitare il recupero del ticket, segui la scadenza di almeno 2 giorni lavorativi indicata nell’avviso specifico. Se l’appuntamento è vicino o hai dubbi sul tuo caso, contatta il CUP e conserva la prova della disdetta.',
+      'L’avviso ASL5 precisa che il recupero del ticket per mancata disdetta può riguardare anche chi è esente, salvo i casi di giustificato motivo o le eccezioni indicate dall’Azienda.'
     ],
-    links: [{label:'Pagamento ticket e disdetta', url:'https://www.asl5.liguria.it/PerilCittadino/Prenotazioniticketesenzioni/pagamentoticket.aspx'}],
-    source: 'ASL5 Spezzino · Pagamento ticket'
+    links: [
+      {label:'Avviso ASL5 – Recupero del ticket per mancata disdetta (22/07/2025)', url:'https://www.asl5.liguria.it/Home/RECUPERODELTICKETPERMANCATADISDETTA.aspx'},
+      {label:'Portale Prenoto Salute', url:'https://prenotosalute.regione.liguria.it/'},
+      {label:'Pagamento ticket – pagina generale ASL5', url:'https://www.asl5.liguria.it/PerilCittadino/Prenotazioniticketesenzioni/Pagamentoticket.aspx'}
+    ],
+    source: 'ASL5 Spezzino · Recupero del ticket per mancata disdetta (22/07/2025) e Pagamento ticket' 
   },
   {
     id: 'ticket', title: 'Pagamento del ticket', category: 'Ticket e pagamenti',
