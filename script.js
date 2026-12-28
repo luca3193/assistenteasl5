@@ -1,5 +1,12 @@
 'use strict';
 
+// La schermata iniziale si chiude da sola; il pulsante permette di entrare subito.
+const bootOpenButton = document.getElementById('bootOpenButton');
+if (bootOpenButton) {
+  bootOpenButton.addEventListener('click', () => document.body.classList.add('boot-dismissed'));
+}
+
+
 /*
  * Assistente ASL5 2.3
  * Motore locale dimostrativo: nessun dato viene inviato a un server.
