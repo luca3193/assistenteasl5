@@ -19,7 +19,7 @@ const KNOWLEDGE_BASE = [
   },
   {
     id: 'disdetta', title: 'Disdire un appuntamento', category: 'Prenotazioni e CUP',
-    keywords: ['disdire', 'disdetta', 'annullare', 'annullamento', 'cancellare', 'cancellazione', 'spostare', 'spostamento', 'appuntamento', 'non posso', 'assenza'],
+    keywords: ['disdire', 'disdico', 'disdetta', 'disdettere', 'annullare', 'annullo', 'annullamento', 'cancellare', 'cancellazione', 'spostare', 'spostamento', 'appuntamento', 'non posso', 'assenza'],
     paragraphs: [
       'Se non puoi presentarti a una prestazione prenotata, la pagina ASL5 sul pagamento ticket indica di comunicare tempestivamente l’assenza, almeno 24 ore prima dell’appuntamento.',
       'La disdetta può essere comunicata al Numero Unico Regionale 010 5383400, dal lunedì al venerdì (giorni non festivi), dalle 8:00 alle 18:00, oppure presso gli sportelli CUP.'
