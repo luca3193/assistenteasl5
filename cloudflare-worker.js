@@ -362,7 +362,7 @@ function isVisitingHoursQuestion(question) {
   const hasVisit = /(visit|degent|parent)/.test(q);
   const hasTime = /(orar|quando|ore)/.test(q);
   const asksToSee = /(posso vedere|andare a trovare|visitare)/.test(q);
-  const hasHospitalContext = /(ospedal|repart|ricover|degenz|pazient|cardiolog|medicin|chirurg|urolog|pneumolog|neurolog|gastroenterolog|ortoped|pediatr|oncolog|infettiv|nefrolog|oftalmolog|otorin)/.test(q);
+  const hasHospitalContext = /(ospedal|repart|ricover|degenz|pazient|cardiolog|medicin|chirurg|urolog|pneumolog|neurolog|gastroenterolog|ortoped|pediatr|oncolog|infettiv|nefrolog|oftalmolog|otorin|rianim|intensiv|utic)/.test(q);
   return (hasVisit && hasTime) || (asksToSee && hasHospitalContext);
 }
 
