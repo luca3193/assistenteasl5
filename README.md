@@ -1,4 +1,4 @@
-# Assistente ASL5 2.3
+# Assistente ASL5 2.5
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -72,3 +72,8 @@ Fonti tecniche:
 - [Workers AI – prezzi e quota gratuita](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 - [Feed RSS Il Secolo XIX](https://www.ilsecoloxix.it/utility/feed-rss-lwdzzrnj/)
 - [RSS di ANSA](https://www.ansa.it/sito/static/ansa_rss.html) (consultato per le condizioni d'uso; non integrato nell'app)
+
+
+## Esempio di orientamento per esame specialistico
+
+La scheda locale **Cistoscopia: Urologia a Sarzana** associa l'esame all'attività ambulatoriale di Urologia dell'Ospedale San Bartolomeo di Sarzana (Padiglione 0), con prenotazione CUP per le cistoscopie programmate. Riferimenti ufficiali: [Urologia](https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto.aspx?rid=67) e [Ambulatori di Urologia](https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=67).
