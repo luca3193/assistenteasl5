@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'assistente-asl5-v2.6.0';
+const CACHE_NAME = 'assistente-asl5-v2.6.1';
 const APP_SHELL = [
   './', './index.html', './style.css', './script.js', './manifest.webmanifest',
   './assets/icon.svg'
