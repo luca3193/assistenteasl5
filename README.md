@@ -6,6 +6,7 @@ Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e J
 
 - Interfaccia responsive desktop e smartphone.
 - Guida locale con categorie, risposte e collegamenti alle pagine istituzionali ASL5.
+- Chat conversazionale collegata a Cloudflare Workers AI (Gemma 4 26B A4B), con cronologia limitata alla sessione e contesto tratto dalla guida locale.
 - Dettatura vocale, copia e condivisione delle risposte (quando supportate dal browser).
 - Installazione come PWA e cache offline dell'interfaccia.
 - Le domande non vengono salvate in un account o in un archivio personale.
@@ -38,7 +39,7 @@ Documentazione ufficiale:
 - [Deploy Workers con GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
 - [Binding Workers AI con Wrangler](https://developers.cloudflare.com/workers-ai/get-started/workers-wrangler/)
 
-**Stato attuale:** il backend è predisposto ma la chat pubblica non è ancora collegata al Worker. Dopo il primo deploy, configurare l'URL HTTPS del Worker nel client e verificare il flusso end-to-end prima di considerare attiva la chat AI.
+**Stato attuale:** il Worker è pubblicato e il client GitHub Pages è collegato a `https://assistente-asl5-ai.lucameo3193.workers.dev/chat`. Il deploy del Worker e quello di GitHub Pages risultano completati con successo. È ancora necessario effettuare una prova pratica dal browser per verificare la generazione della risposta end-to-end.
 
 ## Aggiornamento delle informazioni ASL5
 
@@ -50,5 +51,5 @@ Le risposte generate dall'AI dovranno essere basate sulle fonti ASL5 fornite al 
 
 Il progetto è indipendente e non è affiliato, approvato né gestito da ASL 5 Spezzino. Non sostituisce i canali ufficiali, le indicazioni del personale sanitario o i servizi di emergenza.
 
-Non inserire nella chat dati sanitari, codici fiscali, recapiti personali, password o referti. Quando la chat AI verrà attivata, il testo della domanda e una selezione di informazioni pubbliche della guida saranno inviati a Cloudflare per elaborare la risposta. Non inviare dati personali o sanitari. Per le emergenze chiamare il 112.
+Non inserire nella chat dati sanitari, codici fiscali, recapiti personali, password o referti. Il testo della domanda, una parte della cronologia recente e le informazioni pubbliche della guida vengono inviati a Cloudflare per elaborare la risposta. Non inviare dati personali o sanitari. Per le emergenze chiamare il 112.
 
