@@ -1,50 +1,54 @@
-# Assistente ASL5 2.0
+# Assistente ASL5 2.1
 
-Applicazione web statica e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio, Android SDK, Node.js né un backend per la prima versione.
+Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
-## Funzioni incluse
+## Applicazione web
 
 - Interfaccia responsive desktop e smartphone.
-- Guida locale ricercabile con risposte e link alle pagine istituzionali ASL5.
-- Categorie: CUP, ticket, esenzioni, ospedali, Case della Comunità, modulistica, medici/pediatri, liste d'attesa e contatti.
-- Dettatura vocale quando supportata dal browser.
-- Copia e condivisione delle risposte.
+- Guida locale con categorie, risposte e collegamenti alle pagine istituzionali ASL5.
+- Dettatura vocale, copia e condivisione delle risposte (quando supportate dal browser).
 - Installazione come PWA e cache offline dell'interfaccia.
-- Nessuna raccolta o memorizzazione delle domande; nessuna chiave API nel browser.
+- Le domande non vengono salvate in un account o in un archivio personale.
 
 ## Pubblicazione su GitHub Pages
 
-1. Apri il repository `luca3193/assistenteasl5` su GitHub.
-2. Carica i file e le cartelle contenuti in questo pacchetto nella **root** del repository, sovrascrivendo `index.html`, `style.css` e `script.js`.
-3. Mantieni la cartella `assets/` con `icon.svg` e i file `manifest.webmanifest` e `sw.js` nella root.
-4. Crea un commit sul branch `main`.
-5. In GitHub apri **Settings → Pages**. Se non è già attivo, seleziona **Deploy from a branch**, branch `main`, cartella `/ (root)`, quindi salva.
-6. Dopo la pubblicazione, apri il sito da un URL HTTPS. Il service worker e l'installazione PWA funzionano su HTTPS (o localhost).
+Il sito viene pubblicato dal branch `main`, cartella `/ (root)`, tramite **Settings → Pages**.
 
-Se GitHub Pages è configurato sul dominio predefinito dell'account, l'indirizzo atteso è `https://luca3193.github.io/assistenteasl5/`; verifica l'URL effettivo nella sezione Settings → Pages del repository.
+URL previsto: `https://luca3193.github.io/assistenteasl5/`.
 
-## Installazione su Android
+## Backend AI Cloudflare (predisposto)
 
-Apri la pagina pubblicata con Chrome. Dal menu del browser scegli **Installa app** oppure **Aggiungi a schermata Home**. La voce può variare in base alla versione del browser.
+Il repository contiene già:
 
-## Anteprima sul computer
+- `cloudflare-worker.js`: endpoint backend per le richieste alla chat.
+- `wrangler.toml`: nome Worker e binding Workers AI `AI`.
+- `.github/workflows/deploy-worker.yml`: deploy automatico con GitHub Actions.
 
-Dalla cartella del progetto avvia un server statico:
+Per abilitare il deploy automatico una sola volta:
 
-```bash
-python -m http.server 8000
-```
+1. Nel dashboard Cloudflare apri **Manage Account → Account API tokens** e crea un token usando il modello **Edit Cloudflare Workers**. Limita il token al solo account Cloudflare su cui pubblicherai il Worker.
+2. In GitHub apri **Settings → Secrets and variables → Actions → New repository secret**.
+3. Crea il secret `CLOUDFLARE_API_TOKEN` con il token appena creato.
+4. Crea il secret `CLOUDFLARE_ACCOUNT_ID` con l'Account ID Cloudflare.
+5. Vai su **Actions** e avvia **Deploy Assistente ASL5 AI Worker** con **Run workflow**, oppure modifica `cloudflare-worker.js` e fai push su `main`.
 
-Apri `http://localhost:8000` nel browser.
+GitHub Actions distribuirà il Worker chiamato `assistente-asl5-ai`. Il binding Workers AI viene configurato dal file `wrangler.toml`, quindi non occorre inserirlo manualmente nel dashboard. La prima pubblicazione richiede che Workers AI sia disponibile nell'account Cloudflare e che il dominio `workers.dev` sia attivo.
 
-## Aggiornamento delle informazioni
+Documentazione ufficiale:
+- [Deploy Workers con GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
+- [Binding Workers AI con Wrangler](https://developers.cloudflare.com/workers-ai/get-started/workers-wrangler/)
 
-Le risposte sono contenute nell'array `KNOWLEDGE_BASE` in `script.js`. Ogni scheda contiene titolo, parole chiave, testo e URL di fonte. Prima di modificare numeri, recapiti, orari o procedure, controlla il contenuto della pagina istituzionale collegata e aggiorna la scheda corrispondente. Non aggiungere contenuti sanitari personalizzati o dati identificativi.
+**Stato attuale:** il backend è predisposto ma la chat pubblica non è ancora collegata al Worker. Dopo il primo deploy, configurare l'URL HTTPS del Worker nel client e verificare il flusso end-to-end prima di considerare attiva la chat AI.
 
-## Limiti della versione 2.0
+## Aggiornamento delle informazioni ASL5
 
-Questa versione usa una ricerca locale per parole chiave: **non è ancora un chatbot basato su intelligenza artificiale** e non consulta automaticamente il sito ASL5 in tempo reale. Le informazioni inserite nella guida sono orientative e devono essere riverificate sulle fonti ufficiali. Per una futura ricerca AI servirà un backend serverless che mantenga le chiavi e le eventuali credenziali fuori dal codice pubblico.
+La guida locale si trova nell'array `KNOWLEDGE_BASE` di `script.js`. Prima di modificare numeri, recapiti, orari o procedure, verificare sempre il contenuto della pagina istituzionale collegata. Non aggiungere contenuti sanitari personalizzati o dati identificativi.
 
-## Nota di indipendenza e privacy
+Le risposte generate dall'AI dovranno essere basate sulle fonti ASL5 fornite al backend. Se le fonti non contengono la risposta, l'assistente deve dichiarare il limite e indirizzare al portale ufficiale, senza inventare procedure o contatti.
 
-Il progetto è indipendente e non è affiliato, approvato né gestito da ASL 5 Spezzino. Non sostituisce i canali ufficiali, le indicazioni del personale sanitario o i servizi di emergenza. Evitare di inserire nella chat dati sanitari, codici fiscali, recapiti personali o altre informazioni riservate. Le domande restano nel browser durante la sessione e non vengono inviate a un server.
+## Privacy e limiti
+
+Il progetto è indipendente e non è affiliato, approvato né gestito da ASL 5 Spezzino. Non sostituisce i canali ufficiali, le indicazioni del personale sanitario o i servizi di emergenza.
+
+Non inserire nella chat dati sanitari, codici fiscali, recapiti personali, password o referti. Quando la chat AI verrà attivata, il testo della domanda e una selezione di informazioni pubbliche della guida saranno inviati a Cloudflare per elaborare la risposta. Non inviare dati personali o sanitari. Per le emergenze chiamare il 112.
+
