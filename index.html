@@ -3,23 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0d3335">
+  <meta name="theme-color" content="#06232c">
   <meta name="description" content="Assistente indipendente per orientarsi tra servizi, sedi e informazioni pubbliche di ASL 5 Spezzino. Con collegamenti alle fonti istituzionali.">
   <meta name="application-name" content="Assistente ASL5">
-  <title>Assistente ASL5</title>
+  <title>Assistente ASL5 by luca3193</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="mask-icon" href="assets/icon.svg" color="#0d3335">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <section class="boot-screen" id="bootScreen" aria-label="Avvio Assistente ASL5">
+    <div class="boot-orbit boot-orbit-one" aria-hidden="true"></div>
+    <div class="boot-orbit boot-orbit-two" aria-hidden="true"></div>
+    <div class="boot-content">
+      <img class="boot-logo" src="assets/icon.svg" alt="" width="160" height="160">
+      <div class="boot-overline">GUIDA INDIPENDENTE</div>
+      <h1 class="boot-title">Assistente <span>ASL5</span></h1>
+      <div class="boot-byline">by <strong>luca3193</strong></div>
+      <div class="boot-loader" aria-hidden="true"><span></span></div>
+      <p class="boot-status">Un punto di riferimento, quando ti serve.</p>
+      <button class="boot-open-button" id="bootOpenButton" type="button">Apri assistente <span aria-hidden="true">→</span></button>
+      <p class="boot-disclaimer">Progetto indipendente · non ufficiale ASL5</p>
+    </div>
+  </section>
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="Assistente ASL5, pagina iniziale">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 48 48" role="img"><path d="M24 5.5c-10.2 0-18.5 8.3-18.5 18.5S13.8 42.5 24 42.5 42.5 34.2 42.5 24 34.2 5.5 24 5.5Z"/><path d="M24 13v22M13 24h22"/></svg>
-        </span>
-        <span class="brand-copy"><strong>Assistente ASL5</strong><small>Orientamento ai servizi sanitari</small></span>
+        <span class="brand-mark" aria-hidden="true"><img src="assets/icon.svg" alt=""></span>
+        <span class="brand-copy"><strong>Assistente ASL5</strong><small>by luca3193 · progetto indipendente</small></span>
       </a>
       <div class="topbar-actions">
         <span class="independent-label"><span class="status-dot"></span> Progetto indipendente</span>
@@ -45,7 +57,7 @@
           <span class="note-icon">i</span>
           <div><strong>Informazioni e fonti</strong><p>Le risposte sono orientative e rimandano alle pagine ufficiali ASL5.</p><a href="https://www.asl5.liguria.it/PerilCittadino.aspx" target="_blank" rel="noopener noreferrer">Per il Cittadino ↗</a></div>
         </div>
-        <div class="sidebar-footer">Assistente ASL5 · versione 2.0</div>
+        <div class="sidebar-footer">Assistente ASL5 · versione 2.4</div>
       </aside>
 
       <section class="workspace" aria-label="Assistente informativo">
@@ -66,7 +78,7 @@
 
         <section class="chat-card" aria-label="Conversazione">
           <div class="chat-header">
-            <div class="assistant-avatar" aria-hidden="true">✚</div>
+            <div class="assistant-avatar" aria-hidden="true"><img src="assets/icon.svg" alt=""></div>
             <div class="chat-heading"><strong>Assistente informativo</strong><small id="assistantStatus">Ricerca nella guida locale</small></div>
             <button class="text-button" id="clearChat" type="button" title="Cancella la conversazione">Nuova conversazione</button>
           </div>
@@ -121,9 +133,9 @@
         <div class="safety-note"><strong>Emergenza sanitaria?</strong><p>Per un pericolo immediato o un'emergenza, chiama il 112 o il numero di emergenza indicato dalle autorità.</p></div>
       </aside>
     </main>
-    <footer class="app-footer"><span>Assistente ASL5 · Progetto indipendente e non affiliato all'Azienda</span><a href="https://www.asl5.liguria.it/" target="_blank" rel="noopener noreferrer">Visita asl5.liguria.it ↗</a></footer>
+    <footer class="app-footer"><span>Assistente ASL5 by luca3193 · progetto indipendente e non affiliato all'Azienda</span><a href="https://www.asl5.liguria.it/" target="_blank" rel="noopener noreferrer">Visita asl5.liguria.it ↗</a></footer>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=2.3.0" defer></script>
+  <script src="script.js?v=2.4.0" defer></script>
 </body>
 </html>
