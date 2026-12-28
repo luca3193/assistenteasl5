@@ -424,7 +424,8 @@ async function fetchVisitingInfo(question) {
     domain: "www.asl5.liguria.it",
     type: "Fonte istituzionale",
     publisher: "ASL5 Spezzino",
-    publishedDate: ""
+    publishedDate: "",
+    description: generalSection || VISITING_HOURS_FALLBACK
   });
   for (const department of departmentDetails) {
     sources.push({
@@ -433,7 +434,8 @@ async function fetchVisitingInfo(question) {
       domain: "www.asl5.liguria.it",
       type: "Fonte istituzionale",
       publisher: "ASL5 Spezzino",
-      publishedDate: ""
+      publishedDate: "",
+      description: department.hours || "La pagina del reparto è stata consultata, ma non riporta un orario specifico di visita individuabile."
     });
     sources.push({
       title: "ASL5 – " + department.name + " (recapiti)",
@@ -441,7 +443,10 @@ async function fetchVisitingInfo(question) {
       domain: "www.asl5.liguria.it",
       type: "Fonte istituzionale",
       publisher: "ASL5 Spezzino",
-      publishedDate: ""
+      publishedDate: "",
+      description: department.numbers.length
+        ? department.numbers.map(item => item.label + ": " + item.number).join("; ")
+        : "Nessun numero diretto utilizzabile individuato nella scheda contatti; centralino ospedaliero 0187 5331."
     });
   }
 
