@@ -310,7 +310,7 @@ function extractHospitalVisitingSection(text) {
 
 function extractDepartmentVisitingHours(text) {
   const source = String(text || "");
-  const explicit = source.match(/(?:orari?\s+(?:di\s+)?visita(?:\s+ai\s+degenti)?|orario\s+visite\s+ai\s+degenti)[\s\S]{0,420}/i);
+  const explicit = source.match(/(?:(?:orari|orario)\s+(?:di\s+)?visita(?:\s+ai\s+degenti)?|orari\s+visite\s+ai\s+degenti)[\s\S]{0,420}/i);
   if (explicit) {
     return explicit[0]
       .split(/\n(?:Orario ricevimento|Orario ricevimento Direttore|Orario ricevimento Medici|Orario ricevimento Coordinatore|NEWS\b|Area organizzativa\b)/i)[0]
@@ -362,7 +362,7 @@ function isVisitingHoursQuestion(question) {
   const hasVisit = /(visit|degent|parent)/.test(q);
   const hasTime = /(orar|quando|ore)/.test(q);
   const asksToSee = /(posso vedere|andare a trovare|visitare)/.test(q);
-  const hasHospitalContext = /(ospedal|repart|ricover|degenz|pazient)/.test(q);
+  const hasHospitalContext = /(ospedal|repart|ricover|degenz|pazient|cardiolog|medicin|chirurg|urolog|pneumolog|neurolog|gastroenterolog|ortoped|pediatr|oncolog|infettiv|nefrolog|oftalmolog|otorin)/.test(q);
   return (hasVisit && hasTime) || (asksToSee && hasHospitalContext);
 }
 
