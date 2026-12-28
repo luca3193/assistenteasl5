@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Assistente ASL5 2.0
+ * Assistente ASL5 2.3
  * Motore locale dimostrativo: nessun dato viene inviato a un server.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -451,7 +451,7 @@ function addAssistantAIAnswer(answerText, question, webSources = []) {
   if (safeWebSources.length || localLinks.length) {
     const sourceHeading = document.createElement('div');
     sourceHeading.className = 'message-kicker';
-    sourceHeading.textContent = safeWebSources.length ? 'FONTI WEB CONSULTATE' : 'FONTI ISTITUZIONALI';
+    sourceHeading.textContent = safeWebSources.length ? 'FONTI ONLINE CONSULTATE' : 'FONTI ISTITUZIONALI';
     bubble.appendChild(sourceHeading);
 
     const links = document.createElement('div');
@@ -464,8 +464,9 @@ function addAssistantAIAnswer(answerText, question, webSources = []) {
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
         const sourceType = source.type ? source.type + ' · ' : '';
+        const publisher = source.publisher ? ' — ' + source.publisher : '';
         const date = source.publishedDate ? ' · ' + source.publishedDate : '';
-        a.textContent = '[' + (index + 1) + '] ' + sourceType + (source.title || source.domain || 'Apri fonte') + date + ' ↗';
+        a.textContent = '[' + (index + 1) + '] ' + sourceType + (source.title || source.domain || 'Apri fonte') + publisher + date + ' ↗';
         links.appendChild(a);
       });
     } else {
@@ -491,15 +492,15 @@ function addAssistantAIAnswer(answerText, question, webSources = []) {
   const meta = document.createElement('div');
   meta.className = 'answer-source';
   meta.textContent = safeWebSources.length
-    ? 'Risposta generata con AI e ricerca web in tempo reale. Le fonti istituzionali prevalgono per procedure e indicazioni operative; le notizie giornalistiche sono fonti secondarie.'
-    : 'Risposta generata con AI usando la guida informativa locale. La ricerca web potrebbe non essere disponibile: verifica sempre le informazioni sulle fonti istituzionali.';
+    ? 'Risposta generata con AI usando la guida ASL5 e feed RSS pubblici. I risultati esterni possono essere parziali; le fonti istituzionali prevalgono per procedure e indicazioni operative.'
+    : 'Risposta generata con AI usando la guida informativa locale e le fonti istituzionali disponibili. I feed esterni potrebbero non aver restituito notizie pertinenti.';
   bubble.appendChild(meta);
 
   wrapper.appendChild(bubble);
   chatPanel.appendChild(wrapper);
 
   const displayedSources = safeWebSources.length
-    ? safeWebSources.map(source => source.title + ' ' + source.url).join(' | ')
+    ? safeWebSources.map(source => (source.publisher || '') + ' ' + source.title + ' ' + source.url).join(' | ')
     : localLinks.map(source => source.url).join(' | ');
   lastAssistantMessageText = String(answerText || '').replace(/\\([\\*_{}\[\]()#+.!>~-])/g, '$1') +
     (displayedSources ? '\n\nFonti: ' + displayedSources : '');
@@ -516,7 +517,7 @@ async function sendQuestion(question) {
   addUserMessage(text);
   questionInput.value = '';
   conversationHistory.push({ role: 'user', content: text });
-  assistantStatus.textContent = 'Sto cercando nelle informazioni ASL5…';
+  assistantStatus.textContent = 'Sto consultando la guida ASL5 e le fonti pubbliche…';
   sendButton.disabled = true;
   micButton.disabled = true;
 
@@ -541,7 +542,7 @@ async function sendQuestion(question) {
       throw new Error('Non ho ricevuto una risposta valida. Riprova.');
     }
 
-    assistantStatus.textContent = data.webSearchAvailable ? 'Risposta generata · ricerca web live' : 'Risposta generata · guida locale';
+    assistantStatus.textContent = data.externalSourcesAvailable ? 'Risposta generata · feed RSS consultati' : 'Risposta generata · guida ASL5';
     addAssistantAIAnswer(data.answer.trim(), text, data.sources || []);
   } catch (error) {
     console.error('Assistente ASL5 AI:', error);
