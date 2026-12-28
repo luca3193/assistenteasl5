@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Assistente ASL5 by luca3193",
   "short_name": "Assistente ASL5",
-  "description": "Guida indipendente ai servizi e alle informazioni pubbliche di ASL 5 Spezzino. Progetto di luca3193, non affiliato all'Azienda.",
+  "description": "Assistente informativo per servizi, sedi e prestazioni di ASL 5 Spezzino. by luca3193.",
   "lang": "it-IT",
   "start_url": "./",
   "scope": "./",
