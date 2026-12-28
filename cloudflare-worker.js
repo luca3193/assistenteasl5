@@ -80,15 +80,16 @@ function rssField(block, tag) {
   return match ? match[1] : "";
 }
 
+const RSS_DATE_FORMATTER = new Intl.DateTimeFormat("it-IT", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "Europe/Rome"
+});
+
 function formatRssDate(rawDate) {
   const timestamp = Date.parse(rawDate);
-  if (!Number.isFinite(timestamp)) return "";
-  return new Intl.DateTimeFormat("it-IT", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    timeZone: "Europe/Rome"
-  }).format(new Date(timestamp));
+  return Number.isFinite(timestamp) ? RSS_DATE_FORMATTER.format(new Date(timestamp)) : "";
 }
 
 function parseRssFeed(xml, feed) {
@@ -167,7 +168,9 @@ async function fetchExternalNews() {
     .slice(0, MAX_EXTERNAL_RESULTS);
 
   return { items, available: items.length > 0 };
-}function corsHeaders(origin) {
+}
+
+function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
