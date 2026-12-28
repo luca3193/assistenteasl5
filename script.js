@@ -252,13 +252,18 @@ const QUESTION_STOPWORDS = new Set([
   'alla','alle','allo','agli','nel','nella','nelle','nello','negli','nei',
   'per','con','senza','che','chi','cosa','questo','questa','questi','quelle',
   'loro','mio','mia','miei','mie','una','uno','un','gli','tre','due','asl5',
-  'servizi','servizio','informazioni','informazione','indicazioni','indicazione'
+  'servizi','servizio','informazioni','informazione','indicazioni','indicazione','ticket'
 ]);
 
 function getRelevantSources(question, limit = 2) {
   const query = normalize(question);
   const tokens = query.split(' ').filter(token => token.length >= 3 && !QUESTION_STOPWORDS.has(token));
-  if (!tokens.length) return [];
+  if (!tokens.length) {
+    if (query.includes('ticket')) {
+      return KNOWLEDGE_BASE.filter(item => item.id === 'ticket' || item.id === 'esenzioni').slice(0, limit);
+    }
+    return [];
+  }
 
   return KNOWLEDGE_BASE.map(item => {
     const titleTokens = normalize(item.title).split(' ');
