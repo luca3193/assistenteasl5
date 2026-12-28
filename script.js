@@ -129,6 +129,8 @@ const toast = document.getElementById('toast');
 const assistantStatus = document.getElementById('assistantStatus');
 let lastAssistantMessageText = '';
 let toastTimer = null;
+const AI_ENDPOINT = 'https://assistente-asl5-ai.lucameo3193.workers.dev/chat';
+const conversationHistory = [];
 
 function normalize(value) {
   return String(value || '').toLocaleLowerCase('it-IT').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -243,19 +245,154 @@ function setActiveCategory(question) {
   });
 }
 
-function sendQuestion(question) {
+function getRelevantSources(question, limit = 3) {
+  const query = normalize(question);
+  const tokens = query.split(' ').filter(token => token.length > 2);
+  return KNOWLEDGE_BASE.map(item => {
+    const haystack = normalize([item.title, item.category, ...item.keywords].join(' '));
+    let score = 0;
+    for (const token of tokens) {
+      if (haystack.includes(token)) score += item.keywords.some(keyword => normalize(keyword) === token) ? 3 : 1;
+    }
+    for (const phrase of item.keywords) {
+      const normalizedPhrase = normalize(phrase);
+      if (normalizedPhrase.length > 4 && query.includes(normalizedPhrase)) score += 4;
+    }
+    return { item, score };
+  }).filter(entry => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(entry => entry.item);
+}
+
+function getSourcePayload() {
+  return KNOWLEDGE_BASE.map(item => ({
+    title: item.title,
+    category: item.category,
+    text: [...(item.paragraphs || []), ...(item.bullets || [])].join('\n'),
+    links: item.links || []
+  }));
+}
+
+function addAssistantAIAnswer(answerText, question) {
+  const wrapper = document.createElement('article');
+  wrapper.className = 'message message-assistant';
+  const bubble = document.createElement('div');
+  bubble.className = 'message-bubble';
+
+  const kicker = document.createElement('div');
+  kicker.className = 'message-kicker';
+  kicker.textContent = 'ASSISTENTE ASL5 AI';
+  bubble.appendChild(kicker);
+
+  const title = document.createElement('h2');
+  title.textContent = 'Ecco cosa ho trovato';
+  bubble.appendChild(title);
+
+  String(answerText || '').split(/\n\s*\n/).filter(Boolean).forEach(block => {
+    const p = document.createElement('p');
+    p.textContent = block.trim();
+    bubble.appendChild(p);
+  });
+
+  const related = getRelevantSources(question, 3);
+  const uniqueLinks = [];
+  const seen = new Set();
+  related.forEach(item => (item.links || []).forEach(link => {
+    if (!seen.has(link.url)) {
+      seen.add(link.url);
+      uniqueLinks.push(link);
+    }
+  }));
+
+  if (uniqueLinks.length) {
+    const links = document.createElement('div');
+    links.className = 'answer-links';
+    uniqueLinks.forEach(source => {
+      const a = document.createElement('a');
+      a.href = source.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = source.label + ' ↗';
+      links.appendChild(a);
+    });
+    bubble.appendChild(links);
+  } else {
+    const fallback = document.createElement('a');
+    fallback.href = 'https://www.asl5.liguria.it/PerilCittadino.aspx';
+    fallback.target = '_blank';
+    fallback.rel = 'noopener noreferrer';
+    fallback.textContent = 'Portale ASL5 – Per il Cittadino ↗';
+    bubble.appendChild(fallback);
+  }
+
+  const meta = document.createElement('div');
+  meta.className = 'answer-source';
+  meta.textContent = 'Risposta generata con AI usando la guida informativa locale. Verifica sempre procedure, numeri e orari sulle fonti istituzionali.';
+  bubble.appendChild(meta);
+
+  wrapper.appendChild(bubble);
+  chatPanel.appendChild(wrapper);
+
+  lastAssistantMessageText = String(answerText || '') + '\n\nFonti: ' +
+    (uniqueLinks.length ? uniqueLinks.map(link => link.url).join(' | ') : 'https://www.asl5.liguria.it/PerilCittadino.aspx');
+  copyLastButton.disabled = false;
+  shareLastButton.disabled = false;
+  scrollChat();
+  conversationHistory.push({ role: 'assistant', content: String(answerText || '').slice(0, 1800) });
+}
+
+async function sendQuestion(question) {
   const text = String(question || '').trim();
-  if (!text) return;
+  if (!text || sendButton.disabled) return;
+
   addUserMessage(text);
   questionInput.value = '';
-  assistantStatus.textContent = 'Ricerca completata nella guida locale';
+  conversationHistory.push({ role: 'user', content: text });
+  assistantStatus.textContent = 'Sto cercando nelle informazioni ASL5…';
   sendButton.disabled = true;
-  window.setTimeout(() => {
-    const answer = findAnswer(text);
-    addAssistantAnswer(answer, text);
+  micButton.disabled = true;
+
+  try {
+    const response = await fetch(AI_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: conversationHistory.slice(-10),
+        sources: getSourcePayload()
+      })
+    });
+
+    let data;
+    try { data = await response.json(); }
+    catch { throw new Error('Il servizio ha restituito una risposta non leggibile.'); }
+
+    if (!response.ok) {
+      throw new Error(data && data.error ? data.error : 'Il servizio AI non è momentaneamente disponibile.');
+    }
+    if (!data || typeof data.answer !== 'string' || !data.answer.trim()) {
+      throw new Error('Non ho ricevuto una risposta valida. Riprova.');
+    }
+
+    assistantStatus.textContent = 'Risposta generata · fonti ASL5';
+    addAssistantAIAnswer(data.answer.trim(), text);
+  } catch (error) {
+    console.error('Assistente ASL5 AI:', error);
+    const localAnswer = findAnswer(text);
+    if (localAnswer) {
+      const fallbackText = 'Il servizio AI non è momentaneamente raggiungibile. Intanto, ecco le informazioni disponibili nella guida locale.\n\n' +
+        localAnswer.title + '\n\n' + localAnswer.paragraphs.join('\n\n');
+      assistantStatus.textContent = 'Modalità guida locale · AI non raggiungibile';
+      addAssistantAIAnswer(fallbackText, text);
+    } else {
+      assistantStatus.textContent = 'Servizio AI non disponibile';
+      addAssistantAIAnswer(error.message || 'Non riesco a raggiungere il servizio AI. Riprova tra poco oppure consulta il portale ufficiale ASL5.', text);
+    }
+  } finally {
     sendButton.disabled = false;
+    micButton.disabled = !SpeechRecognition;
     questionInput.focus();
-  }, 180);
+  }
 }
 
 questionForm.addEventListener('submit', event => {
@@ -282,6 +419,7 @@ document.getElementById('clearChat').addEventListener('click', () => {
   const p = document.createElement('p'); p.textContent = 'Scrivi la tua domanda o scegli una categoria. Non inserire dati sanitari o personali.';
   bubble.append(kicker, title, p); welcome.appendChild(bubble); chatPanel.appendChild(welcome);
   lastAssistantMessageText = '';
+  conversationHistory.length = 0;
   copyLastButton.disabled = true; shareLastButton.disabled = true;
   assistantStatus.textContent = 'Ricerca nella guida locale';
 });
