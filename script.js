@@ -170,6 +170,7 @@ const KNOWLEDGE_BASE = [
     paragraphs: [
       'ASL5 pubblica orari generali distinti per stabilimento: Sant’Andrea di La Spezia e San Bartolomeo di Sarzana, tutti i giorni dalle 12:00 alle 13:00 e dalle 17:00 alle 18:00; San Nicolò di Levanto, tutti i giorni dalle 11:30 alle 13:30 e dalle 17:30 alle 19:00.',
       'Sono pubblicate eccezioni per singoli reparti: Medicina Interna 1 – Sezione A dalle 12:30 alle 13:30; Malattie Infettive dalle 12:45 alle 14:00 e dalle 17:45 alle 19:00. Il reparto può avere ulteriori indicazioni specifiche: per questo è opportuno verificare la pagina del reparto.',
+      'La pagina del Presidio ricorda che l’accesso ai reparti è riservato ai maggiori di 14 anni, secondo la Deliberazione A.Li.Sa. del 5 maggio 2023, n. 106.',
       'Per gli orari specifici l’assistente consulta la pagina ASL5 del reparto e la relativa scheda contatti. Se non trova un orario o un numero diretto utilizzabile, consiglia di contattare il reparto tramite il centralino ospedaliero 0187 5331.'
     ],
     links: [
