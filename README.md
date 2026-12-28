@@ -32,7 +32,7 @@ Per abilitare il deploy automatico una sola volta:
 4. Crea il secret `CLOUDFLARE_ACCOUNT_ID` con l'Account ID Cloudflare.
 5. Vai su **Actions** e avvia **Deploy Assistente ASL5 AI Worker** con **Run workflow**, oppure modifica `cloudflare-worker.js` e fai push su `main`.
 
-GitHub Actions distribuirà il Worker chiamato `assistente-asl5-ai`. Il binding Workers AI viene configurato dal file `wrangler.toml`, quindi non occorre inserirlo manualmente nel dashboard. La prima pubblicazione richiede che Workers AI sia disponibile nell'account Cloudflare e che il dominio `workers.dev` sia attivo.
+GitHub Actions distribuirà il Worker chiamato `assistente-asl5-ai`. Il binding Workers AI e il limite orientativo di 25 richieste ogni 60 secondi per IP vengono configurati dal file `wrangler.toml`, quindi non occorre inserirli manualmente nel dashboard. Il limite è approssimativo e può coinvolgere persone diverse che condividono la stessa rete. La prima pubblicazione richiede che Workers AI sia disponibile nell'account Cloudflare e che il dominio `workers.dev` sia attivo.
 
 Documentazione ufficiale:
 - [Deploy Workers con GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
