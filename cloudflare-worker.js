@@ -348,7 +348,7 @@ function extractDepartmentContacts(text) {
         .filter(number => number.length >= 8 && number.length <= 11);
       for (const number of numbers) {
         if (!result.some(item => item.number === number && item.label === label)) {
-          result.push({ label, number, priority });
+          result.push({ label, number, priority, line: line.slice(0, 220) });
         }
       }
     }
@@ -409,7 +409,7 @@ async function fetchVisitingInfo(question) {
       "REPARTO: " + department.name +
       "\nOrari specifici di visita pubblicati: " + (department.hours || "Nessun orario specifico individuato nella pagina del reparto consultata.") +
       "\nRecapiti pubblicati: " + (department.numbers.length
-        ? department.numbers.map(item => item.label + ": " + item.number).join("; ")
+        ? [...new Set(department.numbers.map(item => item.line || (item.label + ": " + item.number)))].join("; ")
         : "Nessun numero diretto utilizzabile individuato nella scheda contatti.") +
       "\nCentralino alternativo: " + HOSPITAL_CENTRALINO +
       "\nPagina reparto: " + department.detailUrl +
@@ -445,7 +445,7 @@ async function fetchVisitingInfo(question) {
       publisher: "ASL5 Spezzino",
       publishedDate: "",
       description: department.numbers.length
-        ? department.numbers.map(item => item.label + ": " + item.number).join("; ")
+        ? [...new Set(department.numbers.map(item => item.line || (item.label + ": " + item.number)))].join("; ")
         : "Nessun numero diretto utilizzabile individuato nella scheda contatti; centralino ospedaliero 0187 5331."
     });
   }
