@@ -1,6 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0d3335"/>
-  <circle cx="256" cy="256" r="172" fill="none" stroke="#d7f0e7" stroke-width="24"/>
-  <path d="M256 145v222M145 256h222" fill="none" stroke="#ffffff" stroke-width="54" stroke-linecap="round"/>
-  <circle cx="256" cy="256" r="19" fill="#b4e2d0"/>
+  <defs>
+    <linearGradient id="bubble" x1="94" y1="116" x2="420" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9ff3df"/>
+      <stop offset=".55" stop-color="#43d7bd"/>
+      <stop offset="1" stop-color="#f5f2df"/>
+    </linearGradient>
+    <linearGradient id="letters" x1="163" y1="207" x2="358" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff9e9"/>
+      <stop offset="1" stop-color="#8cebd6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(256 240) rotate(90) scale(290)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#124b51" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#06232c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="#06232c"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+  <path d="M160 112h194c43 0 70 28 70 70v107c0 43-27 70-70 70H256l-88 61v-61h-8c-43 0-70-27-70-70V182c0-42 27-70 70-70Z" fill="#092d37" stroke="url(#bubble)" stroke-width="17" stroke-linejoin="round"/>
+  <path d="M139 119c57-68 166-91 249-45" fill="none" stroke="url(#bubble)" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="392" cy="76" r="15" fill="#fff8e6"/>
+  <text x="256" y="290" fill="url(#letters)" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="156" font-weight="800" letter-spacing="-13" text-anchor="middle">A5</text>
+  <g fill="#83edd5"><circle cx="218" cy="328" r="7"/><circle cx="256" cy="328" r="7"/><circle cx="294" cy="328" r="7"/></g>
 </svg>
