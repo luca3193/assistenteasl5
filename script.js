@@ -245,33 +245,158 @@ function setActiveCategory(question) {
   });
 }
 
-function getRelevantSources(question, limit = 3) {
+const QUESTION_STOPWORDS = new Set([
+  'quali','quale','come','dove','quando','quanto','quanta','quanti','quante',
+  'posso','puoi','potrei','vorrei','devo','fare','fanno','sono','essere','avere',
+  'della','delle','dello','degli','dell','del','dallo','dalla','dai','dagli',
+  'alla','alle','allo','agli','nel','nella','nelle','nello','negli','nei',
+  'per','con','senza','che','chi','cosa','questo','questa','questi','quelle',
+  'loro','mio','mia','miei','mie','una','uno','un','gli','tre','due','asl5',
+  'servizi','servizio','informazioni','informazione','indicazioni','indicazione'
+]);
+
+function getRelevantSources(question, limit = 2) {
   const query = normalize(question);
-  const tokens = query.split(' ').filter(token => token.length > 2);
+  const tokens = query.split(' ').filter(token => token.length >= 3 && !QUESTION_STOPWORDS.has(token));
+  if (!tokens.length) return [];
+
   return KNOWLEDGE_BASE.map(item => {
-    const haystack = normalize([item.title, item.category, ...item.keywords].join(' '));
+    const titleTokens = normalize(item.title).split(' ');
+    const categoryTokens = normalize(item.category).split(' ');
+    const keywordTokens = (item.keywords || []).flatMap(keyword => normalize(keyword).split(' '));
     let score = 0;
+
     for (const token of tokens) {
-      if (haystack.includes(token)) score += item.keywords.some(keyword => normalize(keyword) === token) ? 3 : 1;
+      if (titleTokens.includes(token)) score += 5;
+      if (categoryTokens.includes(token)) score += 4;
+      if (keywordTokens.includes(token)) score += 4;
+      if (token.length >= 6 && (titleTokens.some(value => value.startsWith(token)) ||
+          keywordTokens.some(value => value.startsWith(token)))) score += 1;
     }
-    for (const phrase of item.keywords) {
+
+    for (const phrase of item.keywords || []) {
       const normalizedPhrase = normalize(phrase);
-      if (normalizedPhrase.length > 4 && query.includes(normalizedPhrase)) score += 4;
+      if (normalizedPhrase.length >= 5 && query.includes(normalizedPhrase)) score += 5;
     }
     return { item, score };
-  }).filter(entry => entry.score > 0)
+  })
+    .filter(entry => entry.score >= 4)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map(entry => entry.item);
 }
 
-function getSourcePayload() {
-  return KNOWLEDGE_BASE.map(item => ({
+function getSourcePayload(question) {
+  return getRelevantSources(question, 4).map(item => ({
     title: item.title,
     category: item.category,
     text: [...(item.paragraphs || []), ...(item.bullets || [])].join('\n'),
     links: item.links || []
   }));
+}
+
+function appendInlineMarkdown(target, rawText) {
+  const text = String(rawText || '').replace(/\\([\\*_{}\[\]()#+.!>~-])/g, '$1');
+  const pattern = /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*|https?:\/\/[^\s<]+)/g;
+  let cursor = 0;
+  let match;
+
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > cursor) {
+      target.appendChild(document.createTextNode(text.slice(cursor, match.index)));
+    }
+    const token = match[0];
+    const markdownLink = token.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+    if (markdownLink) {
+      try {
+        const url = new URL(markdownLink[2]);
+        if (url.protocol === 'https:' && ['www.asl5.liguria.it', 'asl5.liguria.it'].includes(url.hostname)) {
+          const anchor = document.createElement('a');
+          anchor.href = url.href;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          anchor.textContent = markdownLink[1];
+          target.appendChild(anchor);
+        } else {
+          target.appendChild(document.createTextNode(markdownLink[1]));
+        }
+      } catch {
+        target.appendChild(document.createTextNode(markdownLink[1]));
+      }
+    } else if (token.startsWith('**') && token.endsWith('**')) {
+      const strong = document.createElement('strong');
+      strong.textContent = token.slice(2, -2);
+      target.appendChild(strong);
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      const emphasis = document.createElement('em');
+      emphasis.textContent = token.slice(1, -1);
+      target.appendChild(emphasis);
+    } else {
+      try {
+        const url = new URL(token.replace(/[.,;:!?]+$/, ''));
+        if (url.protocol === 'https:' && ['www.asl5.liguria.it', 'asl5.liguria.it'].includes(url.hostname)) {
+          const anchor = document.createElement('a');
+          anchor.href = url.href;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          anchor.textContent = token;
+          target.appendChild(anchor);
+        } else {
+          target.appendChild(document.createTextNode(token));
+        }
+      } catch {
+        target.appendChild(document.createTextNode(token));
+      }
+    }
+    cursor = pattern.lastIndex;
+  }
+
+  if (cursor < text.length) target.appendChild(document.createTextNode(text.slice(cursor)));
+}
+
+function renderAnswerText(container, answerText) {
+  const normalized = String(answerText || '')
+    .replace(/\r/g, '')
+    .replace(/\\([\\*_{}\[\]()#+.!>~-])/g, '$1')
+    .trim();
+
+  const blocks = normalized.split(/\n\s*\n/).filter(Boolean);
+  blocks.forEach(block => {
+    const lines = block.split('\n').map(line => line.trim()).filter(Boolean);
+    if (!lines.length) return;
+
+    if (lines.every(line => /^[-*•]\s+/.test(line))) {
+      const list = document.createElement('ul');
+      list.className = 'answer-list';
+      lines.forEach(line => {
+        const li = document.createElement('li');
+        appendInlineMarkdown(li, line.replace(/^[-*•]\s+/, ''));
+        list.appendChild(li);
+      });
+      container.appendChild(list);
+      return;
+    }
+
+    const heading = lines[0].match(/^#{1,3}\s+(.+)$/);
+    if (heading) {
+      const title = document.createElement('h3');
+      appendInlineMarkdown(title, heading[1]);
+      container.appendChild(title);
+      lines.slice(1).forEach(line => {
+        const p = document.createElement('p');
+        appendInlineMarkdown(p, line);
+        container.appendChild(p);
+      });
+      return;
+    }
+
+    const paragraph = document.createElement('p');
+    lines.forEach((line, index) => {
+      if (index) paragraph.appendChild(document.createElement('br'));
+      appendInlineMarkdown(paragraph, line);
+    });
+    container.appendChild(paragraph);
+  });
 }
 
 function addAssistantAIAnswer(answerText, question) {
@@ -289,13 +414,9 @@ function addAssistantAIAnswer(answerText, question) {
   title.textContent = 'Ecco cosa ho trovato';
   bubble.appendChild(title);
 
-  String(answerText || '').split(/\n\s*\n/).filter(Boolean).forEach(block => {
-    const p = document.createElement('p');
-    p.textContent = block.trim();
-    bubble.appendChild(p);
-  });
+  renderAnswerText(bubble, answerText);
 
-  const related = getRelevantSources(question, 3);
+  const related = getRelevantSources(question, 2);
   const uniqueLinks = [];
   const seen = new Set();
   related.forEach(item => (item.links || []).forEach(link => {
@@ -328,14 +449,14 @@ function addAssistantAIAnswer(answerText, question) {
 
   const meta = document.createElement('div');
   meta.className = 'answer-source';
-  meta.textContent = 'Risposta generata con AI usando la guida informativa locale. Verifica sempre procedure, numeri e orari sulle fonti istituzionali.';
+  meta.textContent = 'Risposta generata con AI usando le fonti informative disponibili. Verifica sempre procedure, numeri e orari sulle pagine istituzionali.';
   bubble.appendChild(meta);
 
   wrapper.appendChild(bubble);
   chatPanel.appendChild(wrapper);
 
-  lastAssistantMessageText = String(answerText || '') + '\n\nFonti: ' +
-    (uniqueLinks.length ? uniqueLinks.map(link => link.url).join(' | ') : 'https://www.asl5.liguria.it/PerilCittadino.aspx');
+  lastAssistantMessageText = String(answerText || '').replace(/\\([\\*_{}\[\]()#+.!>~-])/g, '$1') +
+    '\n\nFonti: ' + (uniqueLinks.length ? uniqueLinks.map(link => link.url).join(' | ') : 'https://www.asl5.liguria.it/PerilCittadino.aspx');
   copyLastButton.disabled = false;
   shareLastButton.disabled = false;
   scrollChat();
@@ -359,7 +480,7 @@ async function sendQuestion(question) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         messages: conversationHistory.slice(-10),
-        sources: getSourcePayload()
+        sources: getSourcePayload(text)
       })
     });
 
