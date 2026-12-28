@@ -5,3 +5,12 @@ workers_dev = true
 
 [ai]
 binding = "AI"
+
+# Limite orientativo per IP: 25 richieste ogni 60 secondi per singola località Cloudflare.
+[[ratelimits]]
+name = "ASL5_RATE_LIMITER"
+namespace_id = "528104"
+
+  [ratelimits.simple]
+  limit = 25
+  period = 60
