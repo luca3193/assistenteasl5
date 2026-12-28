@@ -1,4 +1,4 @@
-# Assistente ASL5 2.7.0
+# Assistente ASL5 2.7.1
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -100,3 +100,6 @@ Quando una domanda riguarda gli orari di visita, il Worker consulta direttamente
 Se la pagina di reparto non riporta un orario specifico, l'assistente distingue l'orario generale da quello del reparto e invita a contattare il reparto. I numeri sono mostrati con l'etichetta pubblicata da ASL5 (Reparto, Segreteria, Accettazione, Ambulatorio o Coordinatore infermieristico). Se non risulta un recapito diretto pubblicato, viene indicato il centralino ospedaliero **0187 5331**. Le risposte includono i collegamenti alle pagine ASL5 consultate.
 
 Le pagine vengono recuperate al momento della domanda con normali richieste HTTPS dal Worker; non sono usati servizi a pagamento o motori di ricerca esterni per questa funzione.
+
+
+I numeri telefonici restituiti dall'assistente sono resi selezionabili con collegamento `tel:` per avviare la chiamata dai dispositivi compatibili.
