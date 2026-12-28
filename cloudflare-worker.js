@@ -290,12 +290,12 @@ function extractDepartmentDirectory(html, question) {
     }
 
     if ((q.includes("sarzana") || q.includes("san bartolomeo")) &&
-        (normalizedLabel.includes("la spezia") || normalizedLabel.includes("sant andrea"))) score -= 8;
+        (normalizedLabel.includes("la spezia") || normalizedLabel.includes("sant andrea"))) score -= 30;
     if (q.includes("la spezia") &&
-        (normalizedLabel.includes("sarzana") || normalizedLabel.includes("san bartolomeo"))) score -= 8;
+        (normalizedLabel.includes("sarzana") || normalizedLabel.includes("san bartolomeo"))) score -= 30;
     if (q.includes("sant andrea") &&
-        (normalizedLabel.includes("sarzana") || normalizedLabel.includes("san bartolomeo"))) score -= 8;
-    if (q.includes("levanto") && !normalizedLabel.includes("levanto")) score -= 8;
+        (normalizedLabel.includes("sarzana") || normalizedLabel.includes("san bartolomeo"))) score -= 30;
+    if (q.includes("levanto") && !normalizedLabel.includes("levanto")) score -= 30;
 
     if (score > 0) found.push({ rid, name: label, score });
   }
