@@ -410,7 +410,7 @@ function renderAnswerText(container, answerText) {
   });
 }
 
-function addAssistantAIAnswer(answerText, question) {
+function addAssistantAIAnswer(answerText, question, webSources = []) {
   const wrapper = document.createElement('article');
   wrapper.className = 'message message-assistant';
   const bubble = document.createElement('div');
@@ -427,27 +427,57 @@ function addAssistantAIAnswer(answerText, question) {
 
   renderAnswerText(bubble, answerText);
 
-  const related = getRelevantSources(question, 2);
-  const uniqueLinks = [];
-  const seen = new Set();
-  related.forEach(item => (item.links || []).forEach(link => {
-    if (!seen.has(link.url)) {
-      seen.add(link.url);
-      uniqueLinks.push(link);
+  const safeWebSources = Array.isArray(webSources) ? webSources.filter(source => {
+    if (!source || typeof source.url !== 'string') return false;
+    try {
+      return new URL(source.url).protocol === 'https:';
+    } catch {
+      return false;
     }
-  }));
+  }).slice(0, 7) : [];
 
-  if (uniqueLinks.length) {
+  const localLinks = [];
+  if (!safeWebSources.length) {
+    const related = getRelevantSources(question, 2);
+    const seen = new Set();
+    related.forEach(item => (item.links || []).forEach(link => {
+      if (!seen.has(link.url)) {
+        seen.add(link.url);
+        localLinks.push(link);
+      }
+    }));
+  }
+
+  if (safeWebSources.length || localLinks.length) {
+    const sourceHeading = document.createElement('div');
+    sourceHeading.className = 'message-kicker';
+    sourceHeading.textContent = safeWebSources.length ? 'FONTI WEB CONSULTATE' : 'FONTI ISTITUZIONALI';
+    bubble.appendChild(sourceHeading);
+
     const links = document.createElement('div');
     links.className = 'answer-links';
-    uniqueLinks.forEach(source => {
-      const a = document.createElement('a');
-      a.href = source.url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.textContent = source.label + ' ↗';
-      links.appendChild(a);
-    });
+
+    if (safeWebSources.length) {
+      safeWebSources.forEach((source, index) => {
+        const a = document.createElement('a');
+        a.href = source.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        const sourceType = source.type ? source.type + ' · ' : '';
+        const date = source.publishedDate ? ' · ' + source.publishedDate : '';
+        a.textContent = '[' + (index + 1) + '] ' + sourceType + (source.title || source.domain || 'Apri fonte') + date + ' ↗';
+        links.appendChild(a);
+      });
+    } else {
+      localLinks.forEach(source => {
+        const a = document.createElement('a');
+        a.href = source.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = source.label + ' ↗';
+        links.appendChild(a);
+      });
+    }
     bubble.appendChild(links);
   } else {
     const fallback = document.createElement('a');
@@ -460,14 +490,19 @@ function addAssistantAIAnswer(answerText, question) {
 
   const meta = document.createElement('div');
   meta.className = 'answer-source';
-  meta.textContent = 'Risposta generata con AI usando le fonti informative disponibili. Verifica sempre procedure, numeri e orari sulle pagine istituzionali.';
+  meta.textContent = safeWebSources.length
+    ? 'Risposta generata con AI e ricerca web in tempo reale. Le fonti istituzionali prevalgono per procedure e indicazioni operative; le notizie giornalistiche sono fonti secondarie.'
+    : 'Risposta generata con AI usando la guida informativa locale. La ricerca web potrebbe non essere disponibile: verifica sempre le informazioni sulle fonti istituzionali.';
   bubble.appendChild(meta);
 
   wrapper.appendChild(bubble);
   chatPanel.appendChild(wrapper);
 
+  const displayedSources = safeWebSources.length
+    ? safeWebSources.map(source => source.title + ' ' + source.url).join(' | ')
+    : localLinks.map(source => source.url).join(' | ');
   lastAssistantMessageText = String(answerText || '').replace(/\\([\\*_{}\[\]()#+.!>~-])/g, '$1') +
-    '\n\nFonti: ' + (uniqueLinks.length ? uniqueLinks.map(link => link.url).join(' | ') : 'https://www.asl5.liguria.it/PerilCittadino.aspx');
+    (displayedSources ? '\n\nFonti: ' + displayedSources : '');
   copyLastButton.disabled = false;
   shareLastButton.disabled = false;
   scrollChat();
@@ -506,8 +541,8 @@ async function sendQuestion(question) {
       throw new Error('Non ho ricevuto una risposta valida. Riprova.');
     }
 
-    assistantStatus.textContent = 'Risposta generata · fonti ASL5';
-    addAssistantAIAnswer(data.answer.trim(), text);
+    assistantStatus.textContent = data.webSearchAvailable ? 'Risposta generata · ricerca web live' : 'Risposta generata · guida locale';
+    addAssistantAIAnswer(data.answer.trim(), text, data.sources || []);
   } catch (error) {
     console.error('Assistente ASL5 AI:', error);
     const localAnswer = findAnswer(text);
