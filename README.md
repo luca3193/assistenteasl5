@@ -1,4 +1,4 @@
-# Assistente ASL5 2.6.1
+# Assistente ASL5 2.7.0
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -91,3 +91,12 @@ La guida locale include collegamenti verificati tra alcune prestazioni e le stru
 - Radiografie, ecografie, TC e RM: sedi multiple (Sant'Andrea, San Bartolomeo, San Nicolò); l'esame preciso determina la sede.
 
 Le schede riportano le modalità di prenotazione solo quando indicate nella pagina ASL5. Per i casi non documentati l'assistente deve dichiarare il limite o chiedere un dettaglio, senza inventare percorsi. Le corrispondenze non sono un catalogo completo di tutte le prestazioni aziendali.
+
+
+## Orari di visita ai degenti e recapiti dei reparti
+
+Quando una domanda riguarda gli orari di visita, il Worker consulta direttamente le pagine istituzionali ASL5 del Presidio Ospedaliero, la rubrica dei contatti e, quando riesce a identificare il reparto, le relative pagine di reparto e contatto. Gli orari generali sono distinti per Sant'Andrea, San Bartolomeo e San Nicolò; le eccezioni note vengono mantenute separate.
+
+Se la pagina di reparto non riporta un orario specifico, l'assistente distingue l'orario generale da quello del reparto e invita a contattare il reparto. I numeri sono mostrati con l'etichetta pubblicata da ASL5 (Reparto, Segreteria, Accettazione, Ambulatorio o Coordinatore infermieristico). Se non risulta un recapito diretto pubblicato, viene indicato il centralino ospedaliero **0187 5331**. Le risposte includono i collegamenti alle pagine ASL5 consultate.
+
+Le pagine vengono recuperate al momento della domanda con normali richieste HTTPS dal Worker; non sono usati servizi a pagamento o motori di ricerca esterni per questa funzione.
