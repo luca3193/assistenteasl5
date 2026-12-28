@@ -5,6 +5,7 @@
  *
  * Questo file va incollato nell'editor del Worker su Cloudflare.
  * Non contiene API key né credenziali.
+ * Deployment aggiornato il 28 dicembre 2026.
  */
 
 const ALLOWED_ORIGINS = new Set([
