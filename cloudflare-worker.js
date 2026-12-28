@@ -171,8 +171,9 @@ export default {
     try {
       const result = await env.AI.run(MODEL, {
         messages: messagesForModel,
-        max_tokens: 700,
-        temperature: 0.2
+        max_completion_tokens: 700,
+        temperature: 0.2,
+        chat_template_kwargs: { enable_thinking: false }
       });
 
       const answer = result?.choices?.[0]?.message?.content;
