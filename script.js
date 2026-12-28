@@ -252,7 +252,7 @@ const QUESTION_STOPWORDS = new Set([
   'alla','alle','allo','agli','nel','nella','nelle','nello','negli','nei',
   'per','con','senza','che','chi','cosa','questo','questa','questi','quelle',
   'loro','mio','mia','miei','mie','una','uno','un','gli','tre','due','asl5',
-  'servizi','servizio','informazioni','informazione','indicazioni','indicazione','ticket'
+  'servizi','servizio','informazioni','informazione','indicazioni','indicazione','ticket','visita','visite','appuntamento'
 ]);
 
 function getRelevantSources(question, limit = 2) {
@@ -281,7 +281,7 @@ function getRelevantSources(question, limit = 2) {
 
     for (const phrase of item.keywords || []) {
       const normalizedPhrase = normalize(phrase);
-      if (normalizedPhrase.length >= 5 && query.includes(normalizedPhrase)) score += 5;
+      if (normalizedPhrase.length >= 5 && !QUESTION_STOPWORDS.has(normalizedPhrase) && query.includes(normalizedPhrase)) score += 5;
     }
     return { item, score };
   })
