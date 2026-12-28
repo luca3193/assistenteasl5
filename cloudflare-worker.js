@@ -96,6 +96,17 @@ export default {
       return json({ error: "Workers AI non è ancora collegato. Verifica il binding AI." }, 503, origin);
     }
 
+    // Limite indicativo per IP: protegge l'endpoint da raffiche di richieste.
+    // Le reti condivise (ad esempio ospedali o reti mobili) possono condividere lo stesso IP.
+    if (!env.ASL5_RATE_LIMITER || typeof env.ASL5_RATE_LIMITER.limit !== "function") {
+      return json({ error: "Protezione del servizio non configurata. Contatta l'amministratore." }, 503, origin);
+    }
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    const { success: withinLimit } = await env.ASL5_RATE_LIMITER.limit({ key: clientIp });
+    if (!withinLimit) {
+      return json({ error: "Hai inviato troppe richieste in poco tempo. Attendi un minuto e riprova." }, 429, origin);
+    }
+
     let body;
     try {
       const raw = await request.text();
