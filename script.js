@@ -8,8 +8,8 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.3
- * Motore locale dimostrativo: nessun dato viene inviato a un server.
+ * Assistente ASL5 2.5.0
+ * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
 const KNOWLEDGE_BASE = [
@@ -59,6 +59,21 @@ const KNOWLEDGE_BASE = [
     ],
     links: [{label:'Esenzione ticket – informazioni ASL5', url:'https://www.asl5.liguria.it/PerilCittadino/Prenotazioniticketesenzioni/esenzioneticket.aspx'}],
     source: 'ASL5 Spezzino · Esenzione ticket'
+  },
+  {
+    id: 'cistoscopia', title: 'Cistoscopia: Urologia a Sarzana', category: 'Esami e ambulatori specialistici',
+    keywords: ['cistoscopia', 'cistoscopie', 'cistoscopia transuretrale', 'cistoscopico', 'vescica', 'urologia', 'urologo', 'ambulatorio urologia', 'endoscopia vescicale', 'esame urologico', 'esame vescica', 'dove fare cistoscopia'],
+    paragraphs: [
+      'La cistoscopia è un esame urologico. ASL5 indica che le cistoscopie programmate si svolgono nell’attività ambulatoriale di Urologia dell’Ospedale San Bartolomeo di Sarzana, Padiglione 0.',
+      'Per le cistoscopie programmate la pagina ASL5 indica la prenotazione tramite CUP. Puoi contattare il Numero Unico Regionale CUP al 010 5383400, dal lunedì al venerdì dalle 8:00 alle 18:00.',
+      'Sede: Ospedale San Bartolomeo, Via Cisa, località Santa Caterina, Sarzana. Prima di recarti in ospedale, verifica eventuali indicazioni riportate sulla prenotazione.'
+    ],
+    links: [
+      {label:'Urologia ASL5 – sede e reparto', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto.aspx?rid=67'},
+      {label:'Urologia – ambulatori e cistoscopie (prenotazione CUP)', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=67'},
+      {label:'Ospedale San Bartolomeo – sede e contatti', url:'https://www.asl5.liguria.it/PerilCittadino/Ospedale.aspx'}
+    ],
+    source: 'ASL5 Spezzino · Urologia, ambulatori e Presidio ospedaliero'
   },
   {
     id: 'ospedali', title: 'Ospedali e presidi ASL5', category: 'Ospedali e sedi',
