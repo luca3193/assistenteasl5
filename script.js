@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.6.1
+ * Assistente ASL5 2.7.0
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -163,6 +163,20 @@ const KNOWLEDGE_BASE = [
       {label:'Modalità di prenotazione CUP', url:'https://www.asl5.liguria.it/PerilCittadino/Prenotazioniticketesenzioni/Modalit%C3%A0prenotazione-punticup.aspx'}
     ],
     source: 'ASL5 Spezzino · Radiodiagnostica e Presidio ospedaliero'
+  },
+  {
+    id: 'visite-degenti', title: 'Orari di visita ai degenti', category: 'Ospedali e reparti',
+    keywords: ['orari visita', 'orario visita', 'orari di visita', 'orario di visita', 'visita ai degenti', 'visite ai degenti', 'orari reparti', 'orario reparto', 'orari reparto', 'visitare paziente', 'andare a trovare', 'parenti ricoverati', 'orari visitatori', 'accesso reparti'],
+    paragraphs: [
+      'ASL5 pubblica orari generali distinti per stabilimento: Sant’Andrea di La Spezia e San Bartolomeo di Sarzana, tutti i giorni dalle 12:00 alle 13:00 e dalle 17:00 alle 18:00; San Nicolò di Levanto, tutti i giorni dalle 11:30 alle 13:30 e dalle 17:30 alle 19:00.',
+      'Sono pubblicate eccezioni per singoli reparti: Medicina Interna 1 – Sezione A dalle 12:30 alle 13:30; Malattie Infettive dalle 12:45 alle 14:00 e dalle 17:45 alle 19:00. Il reparto può avere ulteriori indicazioni specifiche: per questo è opportuno verificare la pagina del reparto.',
+      'Per gli orari specifici l’assistente consulta la pagina ASL5 del reparto e la relativa scheda contatti. Se non trova un orario o un numero diretto utilizzabile, consiglia di contattare il reparto tramite il centralino ospedaliero 0187 5331.'
+    ],
+    links: [
+      {label:'ASL5 – Orari generali di visita ai degenti', url:'https://www.asl5.liguria.it/PerilCittadino/Ospedale.aspx'},
+      {label:'ASL5 – Rubrica contatti dei reparti', url:'https://www.asl5.liguria.it/Home/Contatto.aspx'}
+    ],
+    source: 'ASL5 Spezzino · Il Presidio Ospedaliero e rubrica Contatti'
   },
   {
     id: 'ospedali', title: 'Ospedali e presidi ASL5', category: 'Ospedali e sedi',
@@ -562,7 +576,9 @@ function addAssistantAIAnswer(answerText, question, webSources = []) {
   if (safeWebSources.length || localLinks.length) {
     const sourceHeading = document.createElement('div');
     sourceHeading.className = 'message-kicker';
-    sourceHeading.textContent = safeWebSources.length ? 'FONTI ONLINE CONSULTATE' : 'FONTI ISTITUZIONALI';
+    const hasOfficialSources = safeWebSources.some(source => source.type === 'Fonte istituzionale');
+    const hasNewsSources = safeWebSources.some(source => source.type === 'Testata giornalistica');
+    sourceHeading.textContent = hasOfficialSources && hasNewsSources ? 'FONTI CONSULTATE' : (hasOfficialSources ? 'FONTI ASL5 CONSULTATE' : (safeWebSources.length ? 'FONTI ONLINE CONSULTATE' : 'FONTI ISTITUZIONALI'));
     bubble.appendChild(sourceHeading);
 
     const links = document.createElement('div');
@@ -602,9 +618,15 @@ function addAssistantAIAnswer(answerText, question, webSources = []) {
 
   const meta = document.createElement('div');
   meta.className = 'answer-source';
-  meta.textContent = safeWebSources.length
-    ? 'Risposta generata con AI usando la guida ASL5 e feed RSS pubblici. I risultati esterni possono essere parziali; le fonti istituzionali prevalgono per procedure e indicazioni operative.'
-    : 'Risposta generata con AI usando la guida informativa locale e le fonti istituzionali disponibili. I feed esterni potrebbero non aver restituito notizie pertinenti.';
+  const hasInstitutionalSources = safeWebSources.some(source => source.type === 'Fonte istituzionale');
+  const hasNewsSources = safeWebSources.some(source => source.type === 'Testata giornalistica');
+  meta.textContent = hasInstitutionalSources
+    ? (hasNewsSources
+      ? 'Risposta basata sulle informazioni ASL5 e su fonti esterne. Per orari, sedi e procedure prevalgono le pagine istituzionali.'
+      : 'Risposta basata sulla guida locale e sulle pagine istituzionali ASL5 consultate.')
+    : (safeWebSources.length
+      ? 'Risposta generata con AI usando la guida ASL5 e feed RSS pubblici. I risultati esterni possono essere parziali; le fonti istituzionali prevalgono per procedure e indicazioni operative.'
+      : 'Risposta generata con AI usando la guida informativa locale e le fonti istituzionali disponibili. I feed esterni potrebbero non aver restituito notizie pertinenti.');
   bubble.appendChild(meta);
 
   wrapper.appendChild(bubble);
@@ -628,7 +650,7 @@ async function sendQuestion(question) {
   addUserMessage(text);
   questionInput.value = '';
   conversationHistory.push({ role: 'user', content: text });
-  assistantStatus.textContent = 'Sto consultando la guida ASL5 e le fonti pubbliche…';
+  assistantStatus.textContent = 'Sto consultando le pagine ASL5 e le fonti pubbliche…';
   sendButton.disabled = true;
   micButton.disabled = true;
 
@@ -653,7 +675,7 @@ async function sendQuestion(question) {
       throw new Error('Non ho ricevuto una risposta valida. Riprova.');
     }
 
-    assistantStatus.textContent = data.externalSourcesAvailable ? 'Risposta generata · feed RSS consultati' : 'Risposta generata · guida ASL5';
+    assistantStatus.textContent = data.institutionalSourcesAvailable ? 'Risposta generata · pagine ASL5 consultate' : (data.externalSourcesAvailable ? 'Risposta generata · feed RSS consultati' : 'Risposta generata · guida ASL5');
     addAssistantAIAnswer(data.answer.trim(), text, data.sources || []);
   } catch (error) {
     console.error('Assistente ASL5 AI:', error);
