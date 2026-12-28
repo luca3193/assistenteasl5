@@ -180,3 +180,169 @@ h1 { margin: 0; color: #153a3b; font-size: clamp(24px, 2.5vw, 32px); line-height
   .message-bubble { max-width: 96%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+
+/* Identità visiva e schermata di avvio 2.4 */
+.brand-mark { background: transparent; overflow: hidden; }
+.brand-mark img { display: block; width: 42px; height: 42px; border-radius: 12px; }
+.assistant-avatar { padding: 0; overflow: hidden; background: transparent; }
+.assistant-avatar img { display: block; width: 32px; height: 32px; border-radius: 10px; }
+
+.boot-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 28px 20px max(28px, env(safe-area-inset-bottom));
+  color: #f7fbf5;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(32, 113, 111, .42), transparent 42%),
+    radial-gradient(ellipse at 15% 90%, rgba(29, 103, 91, .18), transparent 38%),
+    linear-gradient(145deg, #041b26 0%, #082b35 52%, #061e29 100%);
+  animation: boot-screen-out .48s cubic-bezier(.4, 0, .2, 1) 1.55s forwards;
+}
+.boot-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .14;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(185, 241, 220, .10) 1px, transparent 1px), linear-gradient(90deg, rgba(185, 241, 220, .10) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 76%);
+}
+.boot-orbit {
+  position: absolute;
+  width: min(78vw, 560px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(133, 239, 211, .10);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.boot-orbit-one { transform: scale(1); }
+.boot-orbit-two { transform: scale(.78); border-color: rgba(245, 249, 231, .07); }
+.boot-content {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 390px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.boot-logo {
+  display: block;
+  width: clamp(132px, 30vw, 174px);
+  height: auto;
+  border-radius: 30px;
+  filter: drop-shadow(0 18px 35px rgba(0, 0, 0, .32));
+  animation: boot-logo-arrive .8s cubic-bezier(.2, .8, .2, 1) both;
+}
+.boot-overline {
+  margin-top: 26px;
+  color: #8fe6ca;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .24em;
+}
+.boot-title {
+  margin: 12px 0 0;
+  color: #f5f6eb;
+  font-size: clamp(28px, 7vw, 38px);
+  line-height: 1.08;
+  letter-spacing: -.055em;
+  font-weight: 760;
+}
+.boot-title span { color: #69e2c4; }
+.boot-byline {
+  margin-top: 7px;
+  color: #a9c5be;
+  font-size: 14px;
+  letter-spacing: .02em;
+}
+.boot-byline strong { color: #eff8ed; font-weight: 650; }
+.boot-loader {
+  position: relative;
+  width: 116px;
+  height: 3px;
+  margin-top: 32px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(199, 236, 221, .17);
+}
+.boot-loader span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #52d8b8, #f8f6df);
+  animation: boot-progress 1.25s ease-in-out infinite;
+}
+.boot-status { margin: 13px 0 0; color: #9ab9b1; font-size: 11px; }
+.boot-open-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 28px;
+  padding: 12px 20px;
+  border: 1px solid rgba(153, 241, 213, .45);
+  border-radius: 999px;
+  background: rgba(119, 222, 190, .12);
+  color: #e6fff4;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+.boot-open-button:hover { background: rgba(119, 222, 190, .22); transform: translateY(-1px); }
+.boot-open-button span { color: #7de8c7; font-size: 17px; }
+.boot-disclaimer {
+  margin: 30px 0 0;
+  color: rgba(185, 208, 199, .58);
+  font-size: 9px;
+  letter-spacing: .035em;
+}
+.app-shell {
+  opacity: 0;
+  transform: translateY(7px);
+  animation: app-screen-in .55s ease 1.52s forwards;
+}
+@keyframes boot-screen-out {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@keyframes app-screen-in {
+  to { opacity: 1; transform: none; }
+}
+@keyframes boot-logo-arrive {
+  from { opacity: 0; transform: translateY(12px) scale(.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes boot-progress {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(330%); }
+}
+body.boot-dismissed .boot-screen {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .2s ease, visibility .2s step-end;
+}
+body.boot-dismissed .app-shell {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+@media (max-width: 480px) {
+  .boot-logo { width: 148px; }
+  .boot-overline { margin-top: 23px; }
+  .boot-loader { margin-top: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-screen { animation-duration: .01ms; animation-delay: .01ms; }
+  .app-shell { animation-duration: .01ms; animation-delay: .01ms; }
+  .boot-logo, .boot-loader span { animation: none; }
+  .boot-open-button { transition: none; }
+}
