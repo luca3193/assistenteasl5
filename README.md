@@ -1,4 +1,4 @@
-# Assistente ASL5 2.2
+# Assistente ASL5 2.3
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -7,7 +7,7 @@ Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e J
 - Interfaccia responsive desktop e smartphone.
 - Guida locale con categorie, risposte e collegamenti alle pagine istituzionali ASL5.
 - Chat conversazionale collegata a Cloudflare Workers AI (Gemma 4 26B A4B), con cronologia limitata alla sessione e contesto tratto dalla guida locale.
-- Ricerca web in tempo reale tramite Cloudflare Web Search API (provider Ceramic), con fonti classificate e link consultati mostrati nella risposta.
+- Consultazione di feed RSS pubblici (Google News e Il Secolo XIX – La Spezia) senza API key e senza crediti AI Gateway; i link alle notizie utilizzate vengono mostrati nella risposta.
 - Priorità alle fonti istituzionali per procedure e indicazioni operative; testate giornalistiche come fonti secondarie per notizie e contesto.
 - Dettatura vocale, copia e condivisione delle risposte (quando supportate dal browser).
 - Installazione come PWA e cache offline dell'interfaccia.
@@ -35,13 +35,13 @@ Per abilitare il deploy automatico una sola volta:
 4. Crea il secret `CLOUDFLARE_ACCOUNT_ID` con l'Account ID Cloudflare.
 5. Vai su **Actions** e avvia **Deploy Assistente ASL5 AI Worker** con **Run workflow**, oppure modifica `cloudflare-worker.js` e fai push su `main`.
 
-GitHub Actions distribuirà il Worker chiamato `assistente-asl5-ai`. Il binding Workers AI, il limite orientativo di 25 richieste ogni 60 secondi per IP e la ricerca web tramite `env.AI.websearch()` vengono configurati nel Worker. La ricerca usa il gateway Cloudflare `default` e il provider Ceramic, senza una nuova API key. Per usarla occorre che l'account abbia crediti AI Gateway sufficienti e il gateway sia utilizzabile. Il limite IP è approssimativo e può coinvolgere persone diverse che condividono la stessa rete. La prima pubblicazione richiede che Workers AI sia disponibile nell'account Cloudflare e che il dominio `workers.dev` sia attivo.
+GitHub Actions distribuirà il Worker chiamato `assistente-asl5-ai`. Il binding Workers AI, il limite orientativo di 25 richieste ogni 60 secondi per IP e la lettura dei feed RSS pubblici vengono gestiti dal Worker. La consultazione dei feed non richiede una nuova API key né crediti AI Gateway: usa richieste HTTP standard dal Worker. Il limite IP è approssimativo e può coinvolgere persone diverse che condividono la stessa rete. La prima pubblicazione richiede che Workers AI sia disponibile nell'account Cloudflare e che il dominio `workers.dev` sia attivo.
 
 Documentazione ufficiale:
 - [Deploy Workers con GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
 - [Binding Workers AI con Wrangler](https://developers.cloudflare.com/workers-ai/get-started/workers-wrangler/)
 
-**Stato attuale:** il client GitHub Pages è collegato a `https://assistente-asl5-ai.lucameo3193.workers.dev/chat`. Il Worker effettua una ricerca web live per ogni domanda e restituisce fino a 7 fonti; il frontend mostra i link e il tipo di fonte. È necessario mantenere un saldo di crediti AI Gateway per il provider Ceramic. Se la ricerca web non è disponibile o non ha crediti, il Worker continua con le fonti locali e il client segnala la modalità guida locale.
+**Stato attuale:** il client GitHub Pages è collegato a `https://assistente-asl5-ai.lucameo3193.workers.dev/chat`. Il Worker consulta i feed RSS pubblici di Google News e Il Secolo XIX – La Spezia, seleziona fino a 7 notizie recenti e restituisce titoli, testata, data ed eventuali estratti; il frontend mostra i collegamenti. La ricerca non usa Cloudflare Web Search API, Ceramic o crediti AI Gateway. Se uno o entrambi i feed non rispondono, la chat continua con la guida locale ASL5 e le informazioni istituzionali.
 
 ## Aggiornamento delle informazioni ASL5
 
@@ -53,11 +53,22 @@ Le risposte generate dall'AI dovranno essere basate sulle fonti ASL5 fornite al 
 
 Il progetto è indipendente e non è affiliato, approvato né gestito da ASL 5 Spezzino. Non sostituisce i canali ufficiali, le indicazioni del personale sanitario o i servizi di emergenza.
 
-Non inserire nella chat dati sanitari, codici fiscali, recapiti personali, password o referti. Il testo della domanda, una parte della cronologia recente e le informazioni pubbliche della guida vengono inviati a Cloudflare. La domanda viene inoltre passata a Cloudflare Web Search/Ceramic per cercare pagine pubbliche; i titoli, gli URL e gli estratti dei risultati vengono forniti al modello per generare una risposta con riferimenti. Non inviare dati personali o sanitari. Per le emergenze chiamare il 112.
+Non inserire nella chat dati sanitari, codici fiscali, recapiti personali, password o referti. Il testo della domanda, una parte della cronologia recente e le informazioni pubbliche della guida vengono inviati a Cloudflare. Il Worker recupera feed RSS pubblici a query fissa (senza inoltrare il testo della domanda a un motore di ricerca esterno); titoli, testata, date, URL ed estratti pubblici vengono forniti al modello per generare una risposta con riferimenti. Non inviare dati personali o sanitari. Per le emergenze chiamare il 112.
 
 
-## Ricerca web e costi indicativi
+## Modalità gratuita e fonti esterne
 
-La ricerca è effettuata attraverso il binding `env.AI.websearch()` e il gateway Cloudflare `default`, con provider Ceramic. La documentazione Cloudflare riporta un prezzo Ceramic di **$0,25 per 1.000 ricerche** e Zero Data Retention per il provider. Cloudflare richiede crediti AI Gateway caricati nell'account; gli acquisti tramite Unified Billing hanno una commissione del 5%. I prezzi e le condizioni possono cambiare: controllare il dashboard Cloudflare e la documentazione ufficiale prima dell'uso continuativo.
+La ricerca esterna usa due feed RSS pubblici:
 
-Fonti tecniche: [Cloudflare Web Search API](https://developers.cloudflare.com/web-search/), [Provider e prezzi](https://developers.cloudflare.com/web-search/providers/), [AI Gateway Unified Billing](https://developers.cloudflare.com/ai-gateway/features/unified-billing/).
+- Google News RSS: risultati relativi ad ASL 5, ASL5, ospedali e sanità nella zona della Spezia e in Liguria.
+- Il Secolo XIX – La Spezia: feed locale indicato nella pagina RSS ufficiale del quotidiano.
+
+Il Worker legge questi feed con normali richieste HTTP, senza API key, Cloudflare Web Search API, provider Ceramic o crediti AI Gateway. Il testo della domanda dell'utente non viene inoltrato a Google News: i feed consultati hanno una query fissa. I risultati RSS sono titoli e brevi estratti, non una ricerca completa di tutto il web; i link aprono la pagina originale o il risultato del publisher. La disponibilità e la struttura dei feed dipendono dai rispettivi editori e possono cambiare.
+
+Workers AI mantiene la quota gratuita prevista da Cloudflare: **10.000 Neurons al giorno**. Il piano Workers Free include **100.000 richieste al giorno**. Se una quota gratuita viene esaurita, il servizio può smettere temporaneamente di rispondere fino al ripristino della quota; per mantenere la modalità gratuita non attivare piani o ricariche a pagamento. Le quote sono soggette alle condizioni Cloudflare.
+
+Fonti tecniche:
+- [Workers Free – limiti e richieste](https://developers.cloudflare.com/workers/platform/limits/)
+- [Workers AI – prezzi e quota gratuita](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+- [Feed RSS Il Secolo XIX](https://www.ilsecoloxix.it/utility/feed-rss-lwdzzrnj/)
+- [RSS di ANSA](https://www.ansa.it/sito/static/ansa_rss.html) (consultato per le condizioni d'uso; non integrato nell'app)
