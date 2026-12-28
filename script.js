@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.7.0
+ * Assistente ASL5 2.7.1
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -434,7 +434,7 @@ function getSourcePayload(question) {
 
 function appendInlineMarkdown(target, rawText) {
   const text = String(rawText || '').replace(/\\([\\*_{}\[\]()#+.!>~-])/g, '$1');
-  const pattern = /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*|https?:\/\/[^\s<]+)/g;
+  const pattern = /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|(?:\+39[\s./-]?)?0\d{1,3}(?:[\s./-]?\d){4,7}|\*\*[^*]+\*\*|\*[^*\n]+\*|https?:\/\/[^\s<]+)/g;
   let cursor = 0;
   let match;
 
@@ -468,6 +468,11 @@ function appendInlineMarkdown(target, rawText) {
       const emphasis = document.createElement('em');
       emphasis.textContent = token.slice(1, -1);
       target.appendChild(emphasis);
+    } else if (/^(?:\+39[\s./-]?)?0\d{1,3}(?:[\s./-]?\d){4,7}$/.test(token)) {
+      const anchor = document.createElement('a');
+      anchor.href = 'tel:' + token.replace(/\D/g, '');
+      anchor.textContent = token;
+      target.appendChild(anchor);
     } else {
       try {
         const url = new URL(token.replace(/[.,;:!?]+$/, ''));
