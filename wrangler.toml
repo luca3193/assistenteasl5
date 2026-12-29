@@ -7,6 +7,10 @@ keep_vars = true
 # Workers KV privato per indice telefonico e PDF originale.
 # Il primo deploy crea il namespace e aggiunge qui il suo ID.
 
+[[kv_namespaces]]
+binding = "ASL5_DIRECTORY"
+id = "b254a9585c8646c4a3d8447b6f451a89"
+
 [ai]
 binding = "AI"
 
