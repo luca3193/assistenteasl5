@@ -1,4 +1,4 @@
-# Assistente ASL5 2.12.2
+# Assistente ASL5 2.12.3
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -181,3 +181,17 @@ Per una richiesta sul numero della Casa della Comunità Spoke di Luni, il Worker
 - Quando l'utente introduce una nuova sede o un nuovo servizio, l'applicazione apre automaticamente un nuovo argomento e avvisa che il contesto precedente è stato escluso.
 - Il backend mantiene il contesto per risposte brevi di chiarimento (ad esempio la sede o il tipo di reparto richiesto), ma invia al modello soltanto l'ultimo messaggio quando rileva un cambio di località o di servizio.
 - Le richieste sulla sede ASL5 di Brugnato vengono verificate sulla pagina ufficiale CUP/Anagrafe e sulla pagina del Distretto 17. Il numero 0187 534800 è attribuito allo sportello PUA/Anagrafe di Via Bertucci 27, non indistintamente a tutti i servizi della sede.
+
+
+## Orientamento intelligente dai problemi di salute ai servizi ASL5 2.12.3
+
+La chat può riconoscere alcune patologie e condizioni nominate dall'utente e collegarle alle prestazioni e alle strutture pubblicate da ASL5. Non produce diagnosi, non stabilisce quali esami una persona debba eseguire e non indica terapie.
+
+Percorsi iniziali verificati:
+- **Psoriasi:** Dermatologia, Ospedale San Bartolomeo di Sarzana. La pagina ASL5 elenca l'Ambulatorio psoriasi e fototerapia con prenotazione interna; le visite dermatologiche cliniche programmate sono indicate con CUP.
+- **Sifilide e altre IST:** Malattie Infettive, Ospedale San Bartolomeo di Sarzana. La pagina degli ambulatori include le infezioni a trasmissione sessuale e indica la prenotazione diretta in segreteria per le visite infettivologiche programmate. Il Laboratorio Analisi descrive attività microbiologica e sierologica, ma l'assistente non nomina test specifici che la pagina non conferma.
+- **Uretrite:** Urologia, Ospedale San Bartolomeo di Sarzana. La pagina degli ambulatori elenca i tamponi uretrali con prenotazione CUP; l'assistente li presenta come prestazione pubblicata, non come esame automaticamente necessario. Se la richiesta riguarda un'IST, può affiancare il percorso di Malattie Infettive.
+
+Il motore recupera al momento della domanda le schede ASL5 associate all'intento riconosciuto e mostra i collegamenti alle pagine consultate. Può gestire più condizioni nella stessa domanda. Se le pagine istituzionali non sono raggiungibili, dichiara il limite invece di inventare una sede o una prestazione. Le condizioni non ancora incluse nel catalogo continuano a seguire la normale ricerca informativa; il catalogo è estendibile con nuovi sinonimi, prestazioni e fonti ufficiali verificate.
+
+Per la privacy, l'interfaccia invita a indicare solo il nome della patologia o del servizio, senza dati identificativi, referti o dettagli clinici personali. Il percorso deterministico non invia il contenuto clinico riconosciuto al modello generativo.
