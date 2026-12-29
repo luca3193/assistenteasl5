@@ -138,7 +138,7 @@ L'interfaccia mette la chat al centro della schermata. La navigazione per argome
 
 ## Citazioni esterne 2.10.2
 
-- Le fonti inviate al modello sono restituite al client fino a 12 elementi (fino a 3 fonti istituzionali e fino a 9 risultati RSS).
+- Le fonti inviate al modello sono restituite al client fino a 20 elementi, per includere anche le domande combinate con più pagine istituzionali e fino a 9 risultati RSS.
 - La chat mostra separatamente “Fonti istituzionali ASL5” e “Notizie e fonti esterne”. La numerazione dei collegamenti rimane quella usata dalle citazioni [n] nella risposta.
 - Il prompt richiede citazioni nel testo quando una notizia sostiene informazioni su nomine, trasferimenti o cambi di direzione.
 - Le domande combinate su orari e titolari di reparto attivano anche la ricerca giornalistica mirata.
