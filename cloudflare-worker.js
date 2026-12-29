@@ -804,7 +804,7 @@ export default {
         visitingHoursAvailable: Boolean(visitingInfo && visitingInfo.available),
         leadershipInfoAvailable: Boolean(leadershipInfo && leadershipInfo.available),
         targetedNewsSearch: Boolean(externalNews.targetedSearch),
-        sources: sourceItems.slice(0, 12).map(item => ({
+        sources: sourceItems.slice(0, 20).map(item => ({
           title: item.title,
           url: item.url,
           domain: item.domain,
