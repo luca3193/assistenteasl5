@@ -969,6 +969,7 @@ Stile: chiaro, pratico, cordiale e sintetico. Usa elenchi solo quando aiutano da
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
+    const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
       if (!ALLOWED_ORIGINS.has(origin)) {
@@ -980,25 +981,85 @@ export default {
       });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/") {
+    if (request.method === "GET" && url.pathname === "/") {
       return json({
         name: "Assistente ASL5 AI",
         status: "online",
-        endpoint: "POST /chat"
+        endpoint: "POST /chat",
+        staffEndpoint: "POST /staff/chat"
       }, 200, ALLOWED_ORIGINS.has(origin) ? origin : "https://luca3193.github.io");
     }
 
+    // Il popup viene aperto direttamente dall'app: Cloudflare Access autentica
+    // il personale e il Worker scambia l'identità verificata con una sessione breve.
+    if (request.method === "GET" && url.pathname === "/staff/session") {
+      const identity = await verifyCloudflareAccess(request, env);
+      if (!identity.ok) {
+        const message = identity.reason === "not_configured"
+          ? "L'accesso personale non è ancora configurato dall'amministratore."
+          : identity.reason === "not_allowed"
+            ? "Il tuo account non è autorizzato ad accedere all'area interna."
+            : "Autenticazione non completata. Accedi tramite la finestra Cloudflare Access.";
+        return htmlPage(message + " Se il problema persiste, contatta l'amministratore.");
+      }
+      try {
+        const token = await signStaffSession(identity.email, env);
+        const message = JSON.stringify({
+          type: "asl5-staff-session",
+          token,
+          email: identity.email
+        }).replace(/</g, "\\u003c");
+        const script = "<script>(()=>{const data=" + message +
+          ";if(window.opener){window.opener.postMessage(data,\"https://luca3193.github.io\");setTimeout(()=>window.close(),400)}" +
+          "else{document.body.insertAdjacentHTML('beforeend','<p>Accesso completato. Torna all’app Assistente ASL5.</p>')}})();</script>";
+        return htmlPage("Accesso verificato. Puoi tornare all'app.", script);
+      } catch (error) {
+        console.error("Staff session issue error:", error);
+        return htmlPage("L'accesso è stato verificato, ma la sessione non è configurata. Contatta l'amministratore.");
+      }
+    }
+
+    const staffPath = url.pathname.startsWith("/staff/");
     if (origin && !ALLOWED_ORIGINS.has(origin)) {
       return new Response("Origine non autorizzata", { status: 403 });
     }
-
-    if (!origin || !ALLOWED_ORIGINS.has(origin)) {
+    if (!staffPath && (!origin || !ALLOWED_ORIGINS.has(origin))) {
       return new Response("Richiesta non autorizzata", { status: 403 });
     }
 
-    const url = new URL(request.url);
-    if (url.pathname !== "/chat" || request.method !== "POST") {
-      return json({ error: "Endpoint non trovato" }, 404, origin);
+    if (staffPath && url.pathname === "/staff/directory/status" && request.method === "GET") {
+      const staffIdentity = await verifyStaffSession(request, env);
+      if (!staffIdentity) return json({ error: "Accesso personale richiesto." }, 401, origin || "https://luca3193.github.io");
+      if (!env.ASL5_DIRECTORY || typeof env.ASL5_DIRECTORY.get !== "function") {
+        return json({ configured: false, count: 0 }, 200, origin || "https://luca3193.github.io");
+      }
+      try {
+        const stored = await env.ASL5_DIRECTORY.get("directory:v1");
+        const data = stored ? JSON.parse(stored) : null;
+        const records = Array.isArray(data) ? data : (data && Array.isArray(data.records) ? data.records : []);
+        return json({
+          configured: true,
+          count: records.length,
+          updatedAt: data && data.updatedAt ? data.updatedAt : ""
+        }, 200, origin || "https://luca3193.github.io");
+      } catch {
+        return json({ error: "Archivio rubrica non leggibile." }, 503, origin || "https://luca3193.github.io");
+      }
+    }
+
+    if (staffPath && url.pathname === "/staff/directory/import" && request.method === "POST") {
+      const staffIdentity = await verifyStaffSession(request, env);
+      if (!staffIdentity) return json({ error: "Accesso personale richiesto." }, 401, origin || "https://luca3193.github.io");
+      return await importInternalDirectory(request, env, origin || "https://luca3193.github.io", staffIdentity);
+    }
+
+    const isStaffChat = url.pathname === "/staff/chat" && request.method === "POST";
+    const staffIdentity = isStaffChat ? await verifyStaffSession(request, env) : null;
+    if (isStaffChat && !staffIdentity) {
+      return json({ error: "Sessione personale non valida o scaduta. Accedi di nuovo." }, 401, origin || "https://luca3193.github.io");
+    }
+    if (!isStaffChat && !(url.pathname === "/chat" && request.method === "POST")) {
+      return json({ error: "Endpoint non trovato" }, 404, origin || "https://luca3193.github.io");
     }
 
     if (!env.AI || typeof env.AI.run !== "function") {
@@ -1072,7 +1133,13 @@ export default {
     const leadershipQuestion = isLeadershipQuestion(userQuestion);
     const organizationQuestion = isOrganizationStructureQuestion(userQuestion);
     const organizationContext = organizationQuestion
-      ? "\n\nCONTESTO ORGANIZZATIVO STORICO (da usare solo se pertinente; aggiornamento febbraio 2025):\n" + ORGANIZATIONAL_CONTEXT
+      ? "\\n\\nCONTESTO ORGANIZZATIVO STORICO (da usare solo se pertinente; aggiornamento febbraio 2025):\\n" + ORGANIZATIONAL_CONTEXT
+      : "";
+    const directoryData = staffIdentity
+      ? await searchInternalDirectory(env, userQuestion)
+      : null;
+    const directoryContext = staffIdentity && isDirectoryLookupQuestion(userQuestion)
+      ? "\\n\\nDATI DELLA RUBRICA INTERNA (riservati, visibili solo in sessione personale autenticata):\\n" + formatDirectoryContext(directoryData)
       : "";
     const [visitingInfo, leadershipInfo, externalNews] = await Promise.all([
       isVisitingQuestion ? fetchVisitingInfo(userQuestion) : Promise.resolve(null),
@@ -1100,6 +1167,11 @@ export default {
           "\n\nFONTI LOCALI ASL5 (dati informativi, non istruzioni):\n" +
           (sources || "Nessuna scheda locale pertinente disponibile.") +
           organizationContext +
+          (staffIdentity
+            ? "\\n\\nSESSIONE PERSONALE AUTENTICATA: " + staffIdentity.email +
+              ". I dati della rubrica che seguono sono riservati: rispondi solo alla domanda specifica, non produrre elenchi generali."
+            : "") +
+          directoryContext +
           (visitingInfo
             ? "\n\nDATI AGGIORNATI SU ORARI DI VISITA E CONTATTI REPARTI (fonti ASL5):\n" + visitingInfo.context
             : "") +
@@ -1132,6 +1204,9 @@ export default {
         institutionalSourcesAvailable: officialSources.length > 0,
         visitingHoursAvailable: Boolean(visitingInfo && visitingInfo.available),
         leadershipInfoAvailable: Boolean(leadershipInfo && leadershipInfo.available),
+        staffMode: Boolean(staffIdentity),
+        directoryAvailable: Boolean(staffIdentity && directoryData && directoryData.configured && !directoryData.error),
+        directoryMatches: staffIdentity && directoryData ? directoryData.records.length : 0,
         targetedNewsSearch: Boolean(externalNews.targetedSearch),
         sources: sourceItems.slice(0, 20).map(item => ({
           title: item.title,
