@@ -10,7 +10,7 @@
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="mask-icon" href="assets/icon.svg" color="#0d3335">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css?v=2.12.7">
+  <link rel="stylesheet" href="style.css?v=2.12.8">
 </head>
 <body>
   <section class="boot-screen" id="bootScreen" aria-label="Avvio Assistente ASL5">
@@ -64,11 +64,17 @@
               </div>
               <div class="chat-compose">
                 <form class="input-bar" id="questionForm">
-                  <button class="icon-button" id="micButton" type="button" aria-label="Dettatura vocale" title="Dettatura vocale">⌁</button>
+                  <button class="icon-button" id="micButton" type="button" aria-label="Avvia dettatura vocale" title="Avvia dettatura vocale" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+                      <path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"></path>
+                    </svg>
+                  </button>
                   <label class="sr-only" for="questionInput">Scrivi una domanda</label>
-                  <input type="text" id="questionInput" placeholder="Scrivi una domanda sui servizi ASL5…" autocomplete="off" maxlength="500">
+                  <input type="text" id="questionInput" placeholder="Scrivi una domanda sui servizi ASL5…" autocomplete="off" maxlength="1500">
                   <button class="primary-button" id="sendButton" type="submit"><span>Invia</span><span aria-hidden="true">➤</span></button>
                 </form>
+                <div class="voice-status" id="voiceStatus" role="status" aria-live="polite" hidden></div>
                 <div class="helper-actions">
                   <span>Indica solo la patologia o il servizio da cercare. Non inserire dati identificativi, referti o dettagli clinici personali.</span>
                   <div><button class="helper-button" id="copyLast" type="button" title="Copia tutta la conversazione" disabled>Copia chat</button><button class="helper-button" id="shareLast" type="button" title="Condividi tutta la conversazione" disabled>Condividi chat</button></div>
@@ -114,9 +120,9 @@
             </details>
           </section>
         </main>
-    <footer class="app-footer"><span>Assistente ASL5 by luca3193 · v2.12.7 · progetto indipendente e non affiliato all'Azienda</span><a href="https://www.asl5.liguria.it/" target="_blank" rel="noopener noreferrer">Visita asl5.liguria.it ↗</a></footer>
+    <footer class="app-footer"><span>Assistente ASL5 by luca3193 · v2.12.8 · progetto indipendente e non affiliato all'Azienda</span><a href="https://www.asl5.liguria.it/" target="_blank" rel="noopener noreferrer">Visita asl5.liguria.it ↗</a></footer>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=2.12.7" defer></script>
+  <script src="script.js?v=2.12.8" defer></script>
 </body>
 </html>
