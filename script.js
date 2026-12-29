@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.12.2
+ * Assistente ASL5 2.12.3
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -302,8 +302,12 @@ const CHAT_LOCALITIES = [
 const CHAT_SUBJECTS = [
   'geriatria', 'diabetologia', 'diabetico', 'cardiologia',
   'gastroenterologia', 'nefrologia', 'neurologia', 'pneumologia',
-  'urologia', 'ortopedia', 'oncologia', 'pediatria', 'radiologia',
-  'dermatologia', 'malattie infettive', 'ostetricia', 'ginecologia',
+  'urologia', 'uretrite', 'uretriti', 'urethritis', 'uritre', 'urtre',
+  'ortopedia', 'oncologia', 'pediatria', 'radiologia',
+  'dermatologia', 'psoriasi', 'sifilide', 'gonorrea', 'clamidia',
+  'chlamydia', 'herpes genitale', 'condilomi', 'infezioni sessualmente trasmesse',
+  'epatite', 'toxoplasmosi', 'ist', 'vitiligine', 'dermatite', 'eczema',
+  'acne', 'melanoma', 'malattie infettive', 'ostetricia', 'ginecologia',
   'otorinolaringoiatria', 'rianimazione', 'casa della comunita',
   'casa di comunita', 'medico di medicina generale', 'medico di base',
   'ambulatorio di prossimita', 'cup', 'anagrafe', 'pua'
