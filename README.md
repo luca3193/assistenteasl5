@@ -1,4 +1,4 @@
-# Assistente ASL5 2.10.3
+# Assistente ASL5 2.11.0
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -11,6 +11,7 @@ Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e J
 - Priorità alle fonti istituzionali per procedure e indicazioni operative; testate giornalistiche come fonti secondarie per notizie e contesto.
 - Contesto organizzativo ricavato dal Piano Organizzativo Aziendale ASL5 (aggiornamento febbraio 2025), passato al modello solo per domande sull'organigramma e sulle afferenze; non crea una schermata o un elenco consultabile.\n- Dettatura vocale, copia e condivisione delle risposte (quando supportate dal browser).
 - Installazione come PWA e cache offline dell'interfaccia.
+- Pulsante nell’app installata per controllare gli aggiornamenti del service worker e applicarli senza disinstallare/reinstallare la PWA.
 - Le domande non vengono salvate in un account o in un archivio personale.
 
 ## Pubblicazione su GitHub Pages
@@ -49,7 +50,59 @@ La guida locale si trova nell'array `KNOWLEDGE_BASE` di `script.js`. Prima di mo
 
 Le risposte generate dall'AI dovranno essere basate sulle fonti ASL5 fornite al backend. Se le fonti non contengono la risposta, l'assistente deve dichiarare il limite e indirizzare al portale ufficiale, senza inventare procedure o contatti.
 
-### Contesto organizzativo e rubrica interna\n\nIl Worker include un riepilogo delle strutture e delle afferenze tratto dal Piano Organizzativo Aziendale ASL 5 Spezzino, deliberazioni n. 592 del 20/06/2024 e n. 1137 del 24/12/2024, aggiornamento febbraio 2025. Questo contesto viene aggiunto alla richiesta del modello soltanto quando la domanda riguarda organigramma, dipartimenti, strutture o dipendenze organizzative. L'assistente deve indicare che si tratta di una fotografia storica e non usarla per affermare i titolari attuali degli incarichi.\n\nLa rubrica telefonica interna caricata per l'analisi non è stata inserita nel backend pubblico: contiene nominativi e recapiti che richiedono una verifica di autorizzazione e un canale con autenticazione prima di poter essere usati in un'app pubblica. Il contesto organizzativo integrato non contiene nominativi del personale né numeri interni o cellulari.\n\n## Privacy e limiti
+### Contesto organizzativo e rubrica interna\n\nIl Worker include un riepilogo delle strutture e delle afferenze tratto dal Piano Organizzativo Aziendale ASL 5 Spezzino, deliberazioni n. 592 del 20/06/2024 e n. 1137 del 24/12/2024, aggiornamento febbraio 2025. Questo contesto viene aggiunto alla richiesta del modello soltanto quando la domanda riguarda organigramma, dipartimenti, strutture o dipendenze organizzative. L'assistente deve indicare che si tratta di una fotografia storica e non usarla per affermare i titolari attuali degli incarichi.\n\nLa rubrica telefonica interna caricata per l'analisi non è stata inserita nel backend pubblico: contiene nominativi e recapiti che richiedono una verifica di autorizzazione e un canale con autenticazione prima di poter essere usati in un'app pubblica. Il contesto organizzativo integrato non contiene nominativi del personale né numeri interni o cellulari.\n\n## Area interna e rubrica riservata
+
+Il backend separa la chat pubblica dall'area personale:
+
+- `POST /chat` resta pubblico e **non legge mai** l'archivio della rubrica.
+- `GET /staff/session` deve essere protetto da una Cloudflare Access Application. Dopo aver verificato il JWT Cloudflare Access, il Worker rilascia un token personale firmato, valido 8 ore e conservato in `sessionStorage` nel browser.
+- `POST /staff/chat` accetta solo il token firmato e passa al modello esclusivamente le voci della rubrica pertinenti alla domanda.
+- `GET /staff/directory/status` mostra soltanto lo stato e il numero di voci caricate.
+- `POST /staff/directory/import` consente l'importazione soltanto agli indirizzi elencati in `ASL5_DIRECTORY_ADMIN_EMAILS`.
+
+### Configurazione Cloudflare necessaria
+
+Questa parte è predisposta nel Worker ma rimane inattiva finché non vengono aggiunti i binding e le impostazioni del tuo account:
+
+1. In **Cloudflare Zero Trust → Access → Applications**, crea una Self-hosted application che protegga **solo** il percorso `assistente-asl5-ai.lucameo3193.workers.dev/staff/session`. Configura una policy Allow per gli account/indirizzi aziendali autorizzati. Non proteggere l'intero Worker: la chat pubblica `/chat` deve restare accessibile.
+2. In **Workers & Pages → assistente-asl5-ai → Settings → Variables and Secrets**, configura:
+   - `ASL5_ACCESS_TEAM_DOMAIN`: dominio del team Zero Trust (es. `nome-team.cloudflareaccess.com`);
+   - `ASL5_ACCESS_AUD`: Audience Tag della Access Application;
+   - `ASL5_DIRECTORY_SIGNING_KEY`: secret casuale di almeno 32 caratteri;
+   - `ASL5_STAFF_EMAILS`: elenco facoltativo di email autorizzate all'accesso, separate da virgola;
+   - `ASL5_DIRECTORY_ADMIN_EMAILS`: email autorizzate a importare/sostituire la rubrica, separate da virgola.
+3. Crea un namespace **Workers KV** e aggiungilo al Worker come binding con nome esatto `ASL5_DIRECTORY`. Non caricare il JSON nel repository GitHub e non creare un binding pubblico.
+4. Dopo aver collegato il KV, l'endpoint di importazione accetta un JSON con un array `records`. Ogni voce può contenere: `unit`, `function`, `surname`, `firstName`, `name`, `number`, `shortSP`, `shortSZ`, `category`, `site`, `address`. Il Worker normalizza i campi e memorizza il contenuto in KV, non nel codice sorgente.
+
+Esempio del formato di importazione:
+
+```json
+{
+  "source": "Rubrica interna ASL5",
+  "records": [
+    {
+      "unit": "UROLOGIA",
+      "function": "SEGRETERIA",
+      "number": "2506",
+      "site": "SARZANA",
+      "address": "Ospedale San Bartolomeo"
+    }
+  ]
+}
+```
+
+Per importare, usare un token di sessione personale con un indirizzo presente in `ASL5_DIRECTORY_ADMIN_EMAILS`:
+
+```bash
+curl -X POST "https://assistente-asl5-ai.lucameo3193.workers.dev/staff/directory/import" \
+  -H "Authorization: Bearer $ASL5_STAFF_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-binary @rubrica.json
+```
+
+La rubrica PDF non è ancora stata caricata nel KV. La ricerca dell'AI restituisce al massimo 8 voci pertinenti e soltanto nel percorso `/staff/chat`; non esiste un endpoint pubblico che elenchi o esporti i contatti. L'accesso personale scade dopo 8 ore. Per revocare tutte le sessioni già emesse è sufficiente ruotare `ASL5_DIRECTORY_SIGNING_KEY`.
+
+## Privacy e limiti
 
 Il progetto è indipendente e non è affiliato, approvato né gestito da ASL 5 Spezzino. Non sostituisce i canali ufficiali, le indicazioni del personale sanitario o i servizi di emergenza.
 
