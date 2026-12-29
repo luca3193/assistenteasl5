@@ -54,7 +54,7 @@ Le risposte generate dall'AI dovranno essere basate sulle fonti ASL5 fornite al 
 
 L'app prova automaticamente `/staff/chat` protetto da Cloudflare Access. Con una policy **Allow → IP ranges** per l'IP/CIDR pubblico della rete aziendale non appare nessuna schermata di login. Se il dispositivo si trova fuori dalla rete autorizzata, l'app ripiega su `/chat` e la rubrica non viene consultata.
 
-Proteggere esclusivamente il percorso `assistente-asl5-ai.lucameo3193.workers.dev/staff/*`, non l'intero Worker. In Cloudflare Zero Trust creare una Self-hosted application per quel percorso e una policy Allow con gli IP/CIDR aziendali. Configurare `ASL5_ACCESS_AUD` con l'Audience Tag dell'app Access. `ASL5_ACCESS_TEAM_DOMAIN` è necessario per il fallback di verifica JWT. Gli IP/CIDR vanno richiesti al personale IT ASL5.
+Proteggere esclusivamente il percorso `assistente-asl5-ai.lucameo3193.workers.dev/staff/*`, non l'intero Worker. In Cloudflare Zero Trust creare una Self-hosted application per quel percorso e una policy Allow con gli IP/CIDR aziendali. Gli IP/CIDR vanno richiesti al personale IT ASL5. Configurare `ASL5_ACCESS_AUD` con l'Audience Tag dell'app Access; `ASL5_ACCESS_TEAM_DOMAIN` serve solo per la verifica JWT di fallback.
 
 ### Archivio privato Workers KV
 
@@ -62,7 +62,7 @@ Il deploy crea automaticamente il namespace Workers KV `ASL5_DIRECTORY` al primo
 
 La pagina di caricamento `https://assistente-asl5-ai.lucameo3193.workers.dev/staff/directory/upload` è disponibile solo dopo l'autorizzazione IP di Cloudflare Access. Carica l'indice JSON generato e il PDF originale. L'AI cerca nel JSON le voci più pertinenti e passa al modello al massimo 8 risultati; il PDF viene conservato come documento sorgente e non viene restituito agli utenti.
 
-L'indice contiene 2.813 righe estratte automaticamente dalle 69 pagine del PDF; i campi mantengono il numero di pagina d'origine per verificare le voci dubbie. Prima di considerare definitivi i recapiti, controllare le righe originali. Se `ASL5_DIRECTORY_ADMIN_EMAILS` è vuota, tutti gli IP ammessi dalla policy Access possono usare la pagina di importazione: valorizzarla con gli indirizzi autorizzati se la policy Access restituisce un'identità email.
+L'indice contiene 2.813 righe estratte automaticamente dalle 69 pagine del PDF; ogni voce conserva il numero di pagina d'origine per verificare le righe dubbie. Prima di considerare definitivi i recapiti, controllare le righe originali. Se `ASL5_DIRECTORY_ADMIN_EMAILS` è vuota, tutti gli IP ammessi dalla policy Access possono usare la pagina di importazione: valorizzarla con gli indirizzi autorizzati se la policy Access restituisce un'identità email.
 
 La rubrica PDF non viene committata nel repository, non viene inclusa nel JavaScript pubblico e non viene letta dal percorso `/chat`. Non abilitare l'accesso pubblico al namespace o al PDF.
 
