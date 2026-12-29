@@ -706,6 +706,121 @@ function isDirectoryLookupQuestion(question) {
   return /\b(interno|interni|numero|numeri|breve|rubrica|telefono|telefonare|contatto|contatti|chiamare|coordina|coordinatore|coordinatrice|referente|referenti|segreteria|reparto|ambulatorio|ufficio|fax|sede|indirizzo|nominativo|nome|responsabile|direttore|direttrice|primario|primaria|medicheria|accettazione)\b/.test(q);
 }
 
+
+function publicPhoneFromDirectoryValue(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (!/^\d{4}$/.test(digits)) return "";
+  if (digits[0] === "2") return "0187604" + digits.slice(1);
+  if (/^[345]\d{3}$/.test(digits)) return "018753" + digits;
+  return "";
+}
+
+function isPublicDirectoryLookupQuestion(question) {
+  const q = normalizeDirectoryText(question);
+  if (/\b(nome|nominativo|chi|personale|cellulare|mobile|elenco|responsabile|direttore|direttrice|primario|primaria|coordinatore|coordinatrice)\b/.test(q)) {
+    return false;
+  }
+  return /\b(numero|numeri|telefono|telefonare|contatto|contatti|interno|interni|breve|brevi|reparto|reparti|ambulatorio|ufficio|segreteria|centralino|servizio|sede|chiamare)\b/.test(q);
+}
+
+async function searchPublicDirectory(env, question) {
+  if (!env.ASL5_DIRECTORY || typeof env.ASL5_DIRECTORY.get !== "function") {
+    return { configured: false, updatedAt: "", records: [] };
+  }
+  try {
+    const stored = await env.ASL5_DIRECTORY.get("directory:v1");
+    if (!stored) return { configured: true, updatedAt: "", records: [] };
+    const payload = JSON.parse(stored);
+    const allRecords = Array.isArray(payload) ? payload : payload.records;
+    if (!Array.isArray(allRecords)) return { configured: true, updatedAt: payload.updatedAt || "", records: [] };
+
+    const query = normalizeDirectoryText(question);
+    const stopWords = [
+      "quale","quali","qual","dove","come","chi","che","per","del","della","delle",
+      "dello","degli","alla","alle","nella","nel","dei","una","uno","posso","vorrei",
+      "serve","cosa","sono","asl5","numero","numeri","interno","interni","telefono",
+      "telefonare","contatto","contatti","reparto","reparti","ambulatorio","ufficio",
+      "segreteria","centralino","breve","brevi","della","il","lo","la","un","di","da",
+      "a","mi","e","per","chiamare","servizio","sede"
+    ];
+    const tokens = query.split(/\s+/).filter(token => token.length >= 2 && !stopWords.includes(token));
+    if (!tokens.length) return { configured: true, updatedAt: payload.updatedAt || "", records: [] };
+
+    const candidates = allRecords.map(normalizeDirectoryRecord).filter(Boolean).map(record => {
+      const phones = [...new Set([record.number, record.shortSP, record.shortSZ]
+        .map(publicPhoneFromDirectoryValue).filter(Boolean))];
+      const safeFunction = cleanDirectoryField(record.function, 180).replace(/\s*\([^)]*\)/g, "").trim();
+      const safeRecord = {
+        unit: cleanDirectoryField(record.unit, 180),
+        function: safeFunction,
+        category: cleanDirectoryField(record.category, 100),
+        site: cleanDirectoryField(record.site, 100),
+        address: cleanDirectoryField(record.address, 180),
+        phones
+      };
+      const fields = {
+        unit: normalizeDirectoryText(safeRecord.unit),
+        fn: normalizeDirectoryText(safeRecord.function),
+        category: normalizeDirectoryText(safeRecord.category),
+        site: normalizeDirectoryText(safeRecord.site),
+        address: normalizeDirectoryText(safeRecord.address)
+      };
+      const haystack = Object.values(fields).join(" ");
+      let score = 0;
+      for (const token of tokens) {
+        if (fields.unit.includes(token)) score += 5;
+        if (fields.fn.includes(token)) score += 5;
+        if (fields.category.includes(token)) score += 3;
+        if (fields.site.includes(token) || fields.address.includes(token)) score += 2;
+        if (haystack.includes(token)) score += 1;
+      }
+      if (query.length >= 4 &&
+          (fields.unit.includes(query) || fields.fn.includes(query) || fields.category.includes(query))) {
+        score += 8;
+      }
+      return { record: safeRecord, score };
+    }).filter(entry => entry.record.phones.length > 0 && entry.score >= 4)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
+
+    const unique = [];
+    const seen = new Set();
+    for (const entry of candidates) {
+      const key = [
+        entry.record.unit, entry.record.function, entry.record.site,
+        entry.record.phones.join(",")
+      ].join("|");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      unique.push(entry.record);
+    }
+    return { configured: true, updatedAt: payload.updatedAt || "", records: unique };
+  } catch (error) {
+    console.error("Public directory lookup error:", error);
+    return { configured: true, updatedAt: "", records: [], error: true };
+  }
+}
+
+function formatPublicDirectoryContext(result) {
+  if (!result.configured) return "Archivio contatti non configurato. Non inventare numeri.";
+  if (result.error) return "Archivio contatti non leggibile. Non inventare numeri.";
+  if (!result.records.length) {
+    return "Nessun contatto telefonico pubblico corrisponde con sufficiente pertinenza alla domanda. Chiedi il nome preciso del reparto o invita a contattare il centralino ASL5.";
+  }
+  const rows = result.records.map((record, index) => {
+    const fields = [
+      record.unit ? "Unità/reparto: " + record.unit : "",
+      record.function ? "Funzione: " + record.function : "",
+      record.category ? "Categoria: " + record.category : "",
+      record.site ? "Sede: " + record.site : "",
+      record.address ? "Indirizzo della sede: " + record.address : "",
+      record.phones.length ? "Numero telefonico convertito: " + record.phones.join(" oppure ") : ""
+    ].filter(Boolean);
+    return "Contatto " + (index + 1) + ":\n" + fields.join("\n");
+  });
+  return "CONTATTI ORGANIZZATIVI PER CONSULTAZIONE PUBBLICA. Sono stati selezionati solo i dati dell'ufficio e i numeri telefonici convertiti secondo la regola configurata. Restituisci solo i contatti pertinenti alla domanda. Non rivelare nominativi, cellulari, numeri interni originali o altre informazioni del PDF.\n\n" + rows.join("\n\n");
+}
+
 async function searchInternalDirectory(env, question) {
   if (!env.ASL5_DIRECTORY || typeof env.ASL5_DIRECTORY.get !== "function") {
     return { configured: false, updatedAt: "", records: [] };
@@ -943,7 +1058,7 @@ REGOLE OBBLIGATORIE:
 21a. Per la mammografia, distingui il programma di screening su invito dal percorso con prescrizione medica: usa le schede ASL5 pertinenti. La pagina dello screening riporta il call center organizzativo per chiarimenti sugli inviti; la pagina “Tempi d’attesa” riporta i canali generali per prenotare le prestazioni con ricetta. Non presentare il numero del call center screening come canale per prenotare una mammografia prescritta.
 
 8f. CONTESTO ORGANIZZATIVO STORICO: quando viene fornito il funzionigramma, usalo solo per spiegare la struttura e le afferenze organizzative. Il documento è aggiornato a febbraio 2025: cita questa data nella risposta quando lo utilizzi, non presentarlo come assetto sicuramente attuale e non ricavare da esso i titolari odierni degli incarichi. Per i titolari attuali usa le verifiche istituzionali aggiornate.
-8g. DATI RISERVATI DELLA RUBRICA: i dati della rubrica interna possono comparire soltanto nelle richieste /staff/chat il cui IP di origine rientra nell'allowlist privata configurata nel Worker. Usali esclusivamente per rispondere alla domanda specifica, citando la funzione o l’unità operativa pertinente. Non inventare interni, numeri brevi, cellulari, nominativi o recapiti. Non riprodurre elenchi estesi né divulgare dati della rubrica nella chat pubblica. Se non trovi una voce pertinente, chiedi il nome del reparto/ufficio o dichiara che il dato non è disponibile.
+8g. RISERVATEZZA E CONTATTI PUBBLICI: la rubrica integrale e i dati nominativi possono essere consultati soltanto nelle richieste /staff/chat provenienti dalla rete autorizzata. Nelle richieste pubbliche /chat puoi usare esclusivamente il contesto denominato CONTATTI ORGANIZZATIVI PER CONSULTAZIONE PUBBLICA: contiene soltanto unità/reparto, funzione, sede e numeri telefonici convertiti. Riporta il numero convertito esattamente come fornito; non mostrare mai nominativi, cellulari, numeri interni originali, pagine o altri dati del PDF. Non ricostruire né elencare la rubrica. Se non trovi una voce pertinente, chiedi il nome preciso del reparto/ufficio o invita a contattare il centralino ASL5.
 Stile: chiaro, pratico, cordiale e sintetico. Usa elenchi solo quando aiutano davvero.`;
 
 export default {
@@ -1098,6 +1213,12 @@ export default {
     const directoryContext = staffIdentity && isDirectoryLookupQuestion(userQuestion)
       ? "\n\nDATI DELLA RUBRICA INTERNA (riservati, disponibili solo sulla rete autorizzata):\n" + formatDirectoryContext(directoryData)
       : "";
+    const publicDirectoryData = !staffIdentity && isPublicDirectoryLookupQuestion(userQuestion)
+      ? await searchPublicDirectory(env, userQuestion)
+      : null;
+    const publicDirectoryContext = publicDirectoryData
+      ? "\n\n" + formatPublicDirectoryContext(publicDirectoryData)
+      : "";
     const [visitingInfo, leadershipInfo, externalNews] = await Promise.all([
       isVisitingQuestion ? fetchVisitingInfo(userQuestion) : Promise.resolve(null),
       leadershipQuestion ? fetchLeadershipInfo(userQuestion) : Promise.resolve(null),
@@ -1128,6 +1249,7 @@ export default {
             ? "\n\nACCESSO DALLA RETE AZIENDALE AUTORIZZATA. I dati della rubrica che seguono sono riservati: rispondi solo alla domanda specifica, non produrre elenchi generali."
             : "") +
           directoryContext +
+          publicDirectoryContext +
           (visitingInfo
             ? "\n\nDATI AGGIORNATI SU ORARI DI VISITA E CONTATTI REPARTI (fonti ASL5):\n" + visitingInfo.context
             : "") +
@@ -1163,6 +1285,8 @@ export default {
         staffMode: Boolean(staffIdentity),
         directoryAvailable: Boolean(staffIdentity && directoryData && directoryData.configured && !directoryData.error),
         directoryMatches: staffIdentity && directoryData ? directoryData.records.length : 0,
+        publicDirectoryAvailable: Boolean(publicDirectoryData && publicDirectoryData.configured && !publicDirectoryData.error),
+        publicDirectoryMatches: publicDirectoryData ? publicDirectoryData.records.length : 0,
         targetedNewsSearch: Boolean(externalNews.targetedSearch),
         sources: sourceItems.slice(0, 20).map(item => ({
           title: item.title,
