@@ -775,7 +775,13 @@ async function searchPublicDirectory(env, question) {
       const requestedExtensions = query.match(/\b[2-5]\d{3}\b/g) || [];
       const recordExtensions = [record.number, record.shortSP, record.shortSZ]
         .map(value => String(value || "").replace(/\D/g, ""));
-      if (requestedExtensions.some(extension => recordExtensions.includes(extension))) score += 15;
+      const exactExtensionMatch = requestedExtensions.some(extension => recordExtensions.includes(extension));
+      if (exactExtensionMatch) score += 15;
+      const locationOnlyTokens = new Set(["la","spezia","sarzana","san","bartolomeo","levanto","ceparana","ospedale"]);
+      const semanticTokens = tokens.filter(token => !locationOnlyTokens.has(token));
+      const semanticMatch = semanticTokens.some(token =>
+        fields.unit.includes(token) || fields.fn.includes(token) || fields.category.includes(token)
+      );
       for (const token of tokens) {
         if (fields.unit.includes(token)) score += 5;
         if (fields.fn.includes(token)) score += 5;
@@ -787,8 +793,8 @@ async function searchPublicDirectory(env, question) {
           (fields.unit.includes(query) || fields.fn.includes(query) || fields.category.includes(query))) {
         score += 8;
       }
-      return { record: safeRecord, score };
-    }).filter(entry => entry.record.phones.length > 0 && entry.score >= 4)
+      return { record: safeRecord, score, semanticMatch: semanticMatch || exactExtensionMatch };
+    }).filter(entry => entry.record.phones.length > 0 && entry.score >= 4 && entry.semanticMatch)
       .sort((a, b) => b.score - a.score)
       .slice(0, 5);
 
