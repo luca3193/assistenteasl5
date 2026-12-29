@@ -909,3 +909,15 @@ body { height: 100vh; height: 100dvh; }
   }
   .update-button span { font-size: 13px; }
 }
+
+@media (max-width: 520px) {
+  .topbar { gap: 5px; padding-left: 8px; padding-right: 8px; }
+  .brand { gap: 5px; }
+  .brand-copy small { display: none; }
+  .brand-copy strong { font-size: 11px; }
+  .topbar-actions { gap: 4px; flex-wrap: nowrap; }
+  .staff-button { width: 31px; min-width: 31px; padding: 0; overflow: hidden; font-size: 0; }
+  .staff-button::after { content: "🔒"; font-size: 13px; }
+  .staff-button.is-active::after { content: "✓"; font-size: 14px; }
+  .update-button { padding-left: 6px; padding-right: 6px; font-size: 8px; }
+}
