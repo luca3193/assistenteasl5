@@ -52,71 +52,23 @@ Le risposte generate dall'AI dovranno essere basate sulle fonti ASL5 fornite al 
 
 ### Contesto organizzativo e rubrica interna\n\nIl Worker include un riepilogo delle strutture e delle afferenze tratto dal Piano Organizzativo Aziendale ASL 5 Spezzino, deliberazioni n. 592 del 20/06/2024 e n. 1137 del 24/12/2024, aggiornamento febbraio 2025. Questo contesto viene aggiunto alla richiesta del modello soltanto quando la domanda riguarda organigramma, dipartimenti, strutture o dipendenze organizzative. L'assistente deve indicare che si tratta di una fotografia storica e non usarla per affermare i titolari attuali degli incarichi.\n\nLa rubrica telefonica interna caricata per l'analisi non è stata inserita nel backend pubblico: contiene nominativi e recapiti che richiedono una verifica di autorizzazione e un canale con autenticazione prima di poter essere usati in un'app pubblica. Il contesto organizzativo integrato non contiene nominativi del personale né numeri interni o cellulari.\n\n## Accesso interno senza schermata di login
 
-La chat tenta automaticamente `/staff/chat`, protetto da Cloudflare Access, prima di usare la chat pubblica. Configurando una policy Access **Allow** con selettore **IP ranges** per la rete aziendale, chi si collega da quella rete non deve inserire email o password. Fuori dalla rete autorizzata, l'app ricade su `/chat` e la rubrica non viene consultata.
+L'app prova automaticamente `/staff/chat` protetto da Cloudflare Access. Con una policy **Allow → IP ranges** per l'IP/CIDR pubblico della rete aziendale non appare nessuna schermata di login. Se il dispositivo si trova fuori dalla rete autorizzata, l'app ripiega su `/chat` e la rubrica non viene consultata.
 
-Proteggere il percorso `assistente-asl5-ai.lucameo3193.workers.dev/staff/*` (non l'intero Worker), usando una policy Allow con gli IP/CIDR pubblici forniti dall'IT ASL5. Impostare nel Worker `ASL5_ACCESS_AUD` con l'Audience Tag dell'app Access; `ASL5_ACCESS_TEAM_DOMAIN` è necessario solo per il fallback di verifica JWT. Se `ASL5_DIRECTORY_ADMIN_EMAILS` è vuota, ogni IP autorizzato dalla policy può importare/aggiornare la rubrica: valorizzarla per restringere l'importazione a indirizzi nominativi quando si usa una policy identity-based.
+Proteggere esclusivamente il percorso `assistente-asl5-ai.lucameo3193.workers.dev/staff/*`, non l'intero Worker. In Cloudflare Zero Trust creare una Self-hosted application per quel percorso e una policy Allow con gli IP/CIDR aziendali. Configurare `ASL5_ACCESS_AUD` con l'Audience Tag dell'app Access. `ASL5_ACCESS_TEAM_DOMAIN` è necessario per il fallback di verifica JWT. Gli IP/CIDR vanno richiesti al personale IT ASL5.
 
-Bucket R2: `assistente-asl5-directory`, binding `ASL5_DIRECTORY`. Non abilitare R2 public access o un custom domain. L'importazione avviene sulla pagina Worker `/staff/directory/upload`, raggiungibile solo dopo la policy IP Access; caricare il JSON strutturato e, facoltativamente, il PDF originale.
+### Archivio privato Workers KV
+
+Il deploy crea automaticamente il namespace Workers KV `ASL5_DIRECTORY` al primo avvio, ne salva l'ID in `wrangler.toml` e lo collega al Worker. Il piano Free di Workers KV include 1 GB di archiviazione e supporta valori fino a 25 MiB. Il PDF originale (circa 13,3 MB) e l'indice JSON vengono salvati come due chiavi separate nel namespace: `directory-source.pdf` e `directory:v1`. Il namespace non è esposto da GitHub Pages e non ha un endpoint pubblico di lettura.
+
+La pagina di caricamento `https://assistente-asl5-ai.lucameo3193.workers.dev/staff/directory/upload` è disponibile solo dopo l'autorizzazione IP di Cloudflare Access. Carica l'indice JSON generato e il PDF originale. L'AI cerca nel JSON le voci più pertinenti e passa al modello al massimo 8 risultati; il PDF viene conservato come documento sorgente e non viene restituito agli utenti.
+
+L'indice contiene 2.813 righe estratte automaticamente dalle 69 pagine del PDF; i campi mantengono il numero di pagina d'origine per verificare le voci dubbie. Prima di considerare definitivi i recapiti, controllare le righe originali. Se `ASL5_DIRECTORY_ADMIN_EMAILS` è vuota, tutti gli IP ammessi dalla policy Access possono usare la pagina di importazione: valorizzarla con gli indirizzi autorizzati se la policy Access restituisce un'identità email.
+
+La rubrica PDF non viene committata nel repository, non viene inclusa nel JavaScript pubblico e non viene letta dal percorso `/chat`. Non abilitare l'accesso pubblico al namespace o al PDF.
 
 ## Area interna e rubrica riservata
 
-Il backend separa la chat pubblica dall'area personale:
-
-- `POST /chat` resta pubblico e **non legge mai** l'archivio della rubrica.
-- `GET /staff/session` deve essere protetto da una Cloudflare Access Application. Dopo aver verificato il JWT Cloudflare Access, il Worker rilascia un token personale firmato, valido 8 ore e conservato in `sessionStorage` nel browser.
-- `POST /staff/chat` accetta solo il token firmato e passa al modello esclusivamente le voci della rubrica pertinenti alla domanda.
-- `GET /staff/directory/status` mostra soltanto lo stato e il numero di voci caricate.
-- `POST /staff/directory/import` consente l'importazione soltanto agli indirizzi elencati in `ASL5_DIRECTORY_ADMIN_EMAILS`.
-
-### Configurazione Cloudflare necessaria
-
-Questa parte è predisposta nel Worker ma rimane inattiva finché non vengono aggiunti i binding e le impostazioni del tuo account:
-
-1. In **Cloudflare Zero Trust → Access → Applications**, crea una Self-hosted application che protegga **solo** il percorso `assistente-asl5-ai.lucameo3193.workers.dev/staff/session`. Configura una policy Allow per gli account/indirizzi aziendali autorizzati. Non proteggere l'intero Worker: la chat pubblica `/chat` deve restare accessibile.
-2. In **Workers & Pages → assistente-asl5-ai → Settings → Variables and Secrets**, configura:
-   - `ASL5_ACCESS_TEAM_DOMAIN`: dominio del team Zero Trust (es. `nome-team.cloudflareaccess.com`);
-   - `ASL5_ACCESS_AUD`: Audience Tag della Access Application;
-   - `ASL5_DIRECTORY_SIGNING_KEY`: secret casuale di almeno 32 caratteri;
-   - `ASL5_STAFF_EMAILS`: elenco facoltativo di email autorizzate all'accesso, separate da virgola;
-   - `ASL5_DIRECTORY_ADMIN_EMAILS`: email autorizzate a importare/sostituire la rubrica, separate da virgola.
-3. Crea un namespace **Workers KV** in Cloudflare. Copia il relativo ID e aggiungi al `wrangler.toml` questo blocco, sostituendo il segnaposto con l'ID reale:
-
-   ```toml
-   [[kv_namespaces]]
-   binding = "ASL5_DIRECTORY"
-   id = "<KV_NAMESPACE_ID>"
-   ```
-
-   Poi esegui il deploy del Worker. Il file `wrangler.toml` è la configurazione di riferimento per i binding; non basta crearli solo dal dashboard perché il successivo deploy con Wrangler può sovrascrivere la configurazione. Non caricare il JSON nel repository GitHub.
-4. Dopo aver collegato il KV, l'endpoint di importazione accetta un JSON con un array `records`. Ogni voce può contenere: `unit`, `function`, `surname`, `firstName`, `name`, `number`, `shortSP`, `shortSZ`, `category`, `site`, `address`. Il Worker normalizza i campi e memorizza il contenuto in KV, non nel codice sorgente.
-
-Esempio del formato di importazione:
-
-```json
-{
-  "source": "Rubrica interna ASL5",
-  "records": [
-    {
-      "unit": "UROLOGIA",
-      "function": "SEGRETERIA",
-      "number": "2506",
-      "site": "SARZANA",
-      "address": "Ospedale San Bartolomeo"
-    }
-  ]
-}
-```
-
-Per importare, usare un token di sessione personale con un indirizzo presente in `ASL5_DIRECTORY_ADMIN_EMAILS`:
-
-```bash
-curl -X POST "https://assistente-asl5-ai.lucameo3193.workers.dev/staff/directory/import" \
-  -H "Authorization: Bearer $ASL5_STAFF_TOKEN" \
-  -H "Content-Type: application/json" \
-  --data-binary @rubrica.json
-```
-
-La rubrica PDF non è ancora stata caricata nel KV. La ricerca dell'AI restituisce al massimo 8 voci pertinenti e soltanto nel percorso `/staff/chat`; non esiste un endpoint pubblico che elenchi o esporti i contatti. L'accesso personale scade dopo 8 ore. Per revocare tutte le sessioni già emesse è sufficiente ruotare `ASL5_DIRECTORY_SIGNING_KEY`.
+I percorsi `/staff/chat`, `/staff/directory/status`, `/staff/directory/import`, `/staff/directory/pdf` e `/staff/directory/upload` richiedono l'autorizzazione Cloudflare Access. L'app non chiede credenziali: usa il percorso interno se il client proviene dalla rete IP autorizzata. I dati della rubrica vengono recuperati solo per domande pertinenti e non sono disponibili come elenco nell'interfaccia.
 
 ## Privacy e limiti
 
