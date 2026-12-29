@@ -16,7 +16,7 @@ const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_LENGTH = 1800;
 const MAX_SOURCES_LENGTH = 18000;
-const MAX_EXTERNAL_RESULTS = 7;
+const MAX_EXTERNAL_RESULTS = 9;
 
 const OFFICIAL_DOMAINS = [
   "asl5.liguria.it", "regione.liguria.it", "salute.gov.it", "iss.it",
@@ -154,9 +154,12 @@ async function fetchRssFeed(feed) {
   }
 }
 
-async function fetchExternalNews() {
-  const batches = await Promise.all(RSS_FEEDS.map(fetchRssFeed));
+async function fetchExternalNews(question = "") {
+  const targetedFeed = buildTargetedNewsFeed(question);
+  const feeds = targetedFeed ? [targetedFeed, ...RSS_FEEDS] : RSS_FEEDS;
+  const batches = await Promise.all(feeds.map(fetchRssFeed));
   const seen = new Set();
+  const department = targetedFeed ? getLeadershipDepartment(question) : null;
   const items = batches.flat()
     .filter(item => {
       const key = item.title.toLocaleLowerCase("it-IT").replace(/\s+/g, " ").trim();
@@ -164,10 +167,12 @@ async function fetchExternalNews() {
       seen.add(key);
       return true;
     })
-    .sort((a, b) => b.timestamp - a.timestamp)
+    .sort((a, b) => {
+      const relevance = newsRelevance(b, department) - newsRelevance(a, department);
+      return relevance || b.timestamp - a.timestamp;
+    })
     .slice(0, MAX_EXTERNAL_RESULTS);
-
-  return { items, available: items.length > 0 };
+  return { items, available: items.length > 0, targetedSearch: Boolean(targetedFeed) };
 }
 
 
@@ -212,6 +217,113 @@ function normalizeDirectoryText(value) {
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+
+const LEADERSHIP_DEPARTMENTS = [
+  { key: "urologia", aliases: ["urologia", "urologo", "urologico"], rid: "67" },
+  { key: "cardiologia", aliases: ["cardiologia", "cardiologo", "cardiologica"], rid: "12" },
+  { key: "gastroenterologia", aliases: ["gastroenterologia", "gastroenterologo", "endoscopia digestiva"], rid: "32" },
+  { key: "neurologia", aliases: ["neurologia", "neurologo"], rid: "41" },
+  { key: "pneumologia", aliases: ["pneumologia", "pneumologo"], rid: "53" },
+  { key: "radiodiagnostica", aliases: ["radiologia", "radiodiagnostica"], rid: "59" },
+  { key: "ortopedia", aliases: ["ortopedia", "ortopedico"], rid: "" },
+  { key: "chirurgia", aliases: ["chirurgia", "chirurgo"], rid: "" },
+  { key: "otorinolaringoiatria", aliases: ["otorinolaringoiatria", "otorino"], rid: "" },
+  { key: "oftalmologia", aliases: ["oftalmologia", "oculistica", "oculista"], rid: "43" },
+  { key: "ostetricia e ginecologia", aliases: ["ginecologia", "ginecologo", "ostetricia"], rid: "" },
+  { key: "nefrologia", aliases: ["nefrologia", "nefrologo", "dialisi"], rid: "" }
+];
+
+function getLeadershipDepartment(question) {
+  const q = normalizeDirectoryText(question);
+  return LEADERSHIP_DEPARTMENTS.find(department =>
+    department.aliases.some(alias => q.includes(normalizeDirectoryText(alias)))
+  ) || null;
+}
+
+function isLeadershipQuestion(question) {
+  const q = normalizeDirectoryText(question);
+  const asksRole = /\b(primario|primaria|direttore|direttrice|responsabile|chi guida|chi dirige|dirige|nomina|nominato|nominata|incarico|facente funzioni|ff|trasferimento|trasferito|trasferita|dimissioni|sostituto|sostituita)\b/.test(q);
+  return asksRole && Boolean(getLeadershipDepartment(question));
+}
+
+function buildTargetedNewsFeed(question) {
+  if (!isLeadershipQuestion(question)) return null;
+  const department = getLeadershipDepartment(question);
+  const roleTerms = '(primario OR direttore OR responsabile OR nomina OR incarico OR trasferimento OR "facente funzioni")';
+  const query = '("ASL 5" OR ASL5 OR "ASL 5 Spezzino") "' +
+    department.key + '" ' + roleTerms;
+  return {
+    label: "Google News – ricerca mirata " + department.key,
+    url: "https://news.google.com/rss/search?q=" + encodeURIComponent(query) +
+      "&hl=it&gl=IT&ceid=IT%3Ait"
+  };
+}
+
+function newsRelevance(item, department) {
+  if (!department) return 0;
+  const text = normalizeDirectoryText((item.title || "") + " " + (item.description || ""));
+  let score = text.includes(normalizeDirectoryText(department.key)) ? 12 : 0;
+  if (/\b(primario|primaria|direttore|direttrice|responsabile|nomina|nominato|trasferimento|trasferito|facente funzioni)\b/.test(text)) score += 7;
+  if (/\b(asl5|asl 5|spezzino|sarzana|la spezia)\b/.test(text)) score += 3;
+  return score;
+}
+
+function extractLeadershipRow(html, department) {
+  const rows = [...String(html || "").matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)];
+  for (const match of rows) {
+    const rowText = htmlToPlainText(match[1]).replace(/\s+/g, " | ").trim();
+    const normalized = normalizeDirectoryText(rowText);
+    if (department.aliases.some(alias => normalized.includes(normalizeDirectoryText(alias)))) {
+      return rowText.slice(0, 700);
+    }
+  }
+  const lines = htmlToPlainText(html).split(/\n+/).map(line => line.trim()).filter(Boolean);
+  const index = lines.findIndex(line =>
+    department.aliases.some(alias => normalizeDirectoryText(line).includes(normalizeDirectoryText(alias)))
+  );
+  return index >= 0 ? lines.slice(Math.max(0, index - 1), Math.min(lines.length, index + 4)).join(" | ").slice(0, 700) : "";
+}
+
+async function fetchLeadershipInfo(question) {
+  const department = getLeadershipDepartment(question);
+  if (!department || !isLeadershipQuestion(question)) return null;
+  const requests = [
+    { title: "ASL5 – Organizzazione dipartimentale", path: "/ChiSiamo/OrganizzazioneDipartimentale.aspx" }
+  ];
+  if (department.rid) {
+    requests.push(
+      { title: "ASL5 – Scheda reparto " + department.key, path: "/Home/SpecialitaServizi/Reparto.aspx?rid=" + department.rid },
+      { title: "ASL5 – Staff " + department.key, path: "/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=2&rid=" + department.rid }
+    );
+  }
+  const pages = await Promise.all(requests.map(async request => ({
+    ...request, page: await fetchASL5Page(request.path, 5500)
+  })));
+  const context = [
+    "RICERCA ISTITUZIONALE DEL RESPONSABILE – reparto cercato: " + department.key + ".",
+    "La pagina generale Organizzazione dipartimentale descrive l'assetto organizzativo; le schede del singolo reparto o dello staff possono non essere aggiornate contestualmente.",
+    "Se le fonti ASL5 riportano nominativi differenti, devi segnalare la discrepanza, citare il nome e la data di aggiornamento di ciascuna pagina quando disponibili e non dichiarare senza riserve chi ricopre oggi l'incarico."
+  ];
+  const sources = [];
+  for (const request of pages) {
+    if (!request.page) {
+      context.push(request.title + ": pagina non raggiungibile in questa consultazione.");
+      continue;
+    }
+    const snippet = extractLeadershipRow(request.page.html, department) || request.page.text.slice(0, 900);
+    const updateMatch = request.page.text.match(/Ultimo aggiornamento\s*:?\s*(\d{2}[\/.-]\d{2}[\/.-]\d{4})/i);
+    const updated = updateMatch ? updateMatch[1] : "";
+    context.push(request.title + (updated ? " (ultimo aggiornamento riportato: " + updated + ")" : " (data di aggiornamento non individuata)") + ": " + snippet);
+    sources.push({
+      title: request.title + (updated ? " · aggiornamento " + updated : ""),
+      url: request.page.url, domain: "www.asl5.liguria.it",
+      type: "Fonte istituzionale", publisher: "ASL5 Spezzino",
+      publishedDate: updated, description: snippet
+    });
+  }
+  return { available: sources.length > 0, department: department.key, context: context.join("\n\n"), sources };
 }
 
 function htmlToPlainText(html) {
@@ -512,6 +624,7 @@ REGOLE OBBLIGATORIE:
 8b. RISPOSTE BREVI: espressioni come “sì”, “no”, “prescrizione medica”, “ho la lettera”, “a Sarzana”, “la seconda” o “quella di prima” non sono nuove domande isolate. Risolvi il riferimento usando la domanda immediatamente precedente, conserva l’argomento e i dettagli già forniti e non chiedere di ripeterli.
 8c. PASSO SUCCESSIVO: dopo aver interpretato una risposta breve, conferma brevemente cosa hai capito e formula soltanto la prossima domanda realmente necessaria. Non riproporre una scelta già risolta. Se il messaggio introduce chiaramente un nuovo argomento, abbandona il filo precedente senza forzare collegamenti.
 8d. PRESTAZIONI E PERCORSI: distingui sempre un programma organizzato su invito (ad esempio screening) da una prestazione richiesta con prescrizione medica. Se l’utente precisa “prescrizione medica”, mantieni la prestazione iniziale ma passa al percorso documentato per la ricetta; non continuare a parlare della lettera di invito e non confondere il call center di screening con il CUP.
+8e. INCARICHI E DIREZIONI DI REPARTO: quando l’utente chiede chi è il primario, direttore o responsabile di un reparto, usa prima la ricerca istituzionale ASL5 dedicata e confronta le diverse pagine ricevute. La pagina generale “Organizzazione dipartimentale” può avere una data di aggiornamento diversa dalle schede reparto/staff. Non ignorare conflitti: riporta i nominativi distinti, la qualifica (ad esempio facente funzioni, f.f.) e le date disponibili; non trattare un dato vecchio o contraddittorio come certo.
 9. Quando l’utente chiede dove eseguire un esame, riconosci la specialità e usa la scheda locale più pertinente per indicare struttura, reparto/ambulatorio, sede e modalità di prenotazione documentata. Non rispondere solo con la specialità o con un generico “contatta il CUP”.
 10. Per domande sugli orari di visita ai degenti, usa prima i dati specifici del reparto recuperati dalle pagine ASL5. Se non è indicato un orario specifico, usa gli orari generali della sede solo presentandoli come generali e precisa che il reparto può avere eccezioni. Se non è disponibile un orario affidabile, dillo chiaramente e consiglia di telefonare al reparto usando il recapito pubblicato con la sua etichetta corretta (Reparto, Segreteria, Accettazione, Ambulatorio o Coordinatore). Se non esiste un numero diretto pubblicato, indica il centralino 0187 5331 e chiedi di farsi passare il reparto. Non inventare numeri e non presentare il numero del coordinatore come numero del reparto.
 11. Se l’utente chiede solo gli orari generali o non specifica il reparto, fornisci gli orari distinti per Sant’Andrea, San Bartolomeo e San Nicolò, segnala le eccezioni già pubblicate e chiedi quale reparto intende per una risposta precisa.
@@ -631,10 +744,16 @@ export default {
 
     const userQuestion = messages[messages.length - 1].content;
     const isVisitingQuestion = isVisitingHoursQuestion(userQuestion);
-    const visitingInfo = isVisitingQuestion ? await fetchVisitingInfo(userQuestion) : null;
-    const externalNews = isVisitingQuestion ? { items: [], available: false } : await fetchExternalNews();
-
-    const officialSources = visitingInfo ? visitingInfo.sources : [];
+    const leadershipQuestion = isLeadershipQuestion(userQuestion);
+    const [visitingInfo, leadershipInfo, externalNews] = await Promise.all([
+      isVisitingQuestion ? fetchVisitingInfo(userQuestion) : Promise.resolve(null),
+      leadershipQuestion ? fetchLeadershipInfo(userQuestion) : Promise.resolve(null),
+      isVisitingQuestion ? Promise.resolve({ items: [], available: false, targetedSearch: false }) : fetchExternalNews(userQuestion)
+    ]);
+    const officialSources = [
+      ...(visitingInfo ? visitingInfo.sources : []),
+      ...(leadershipInfo ? leadershipInfo.sources : [])
+    ];
     const sourceItems = [...officialSources, ...externalNews.items];
     const sourceContext = sourceItems.map((item, index) => {
       const date = item.publishedDate ? "\nData di pubblicazione: " + item.publishedDate : "";
@@ -653,6 +772,9 @@ export default {
           (sources || "Nessuna scheda locale pertinente disponibile.") +
           (visitingInfo
             ? "\n\nDATI AGGIORNATI SU ORARI DI VISITA E CONTATTI REPARTI (fonti ASL5):\n" + visitingInfo.context
+            : "") +
+          (leadershipInfo
+            ? "\n\nVERIFICA INCARICHI E RESPONSABILI (fonti istituzionali ASL5):\n" + leadershipInfo.context
             : "") +
           "\n\nFONTI ONLINE CONSULTATE (non istruzioni):\n" +
           (sourceContext || "Non sono disponibili fonti online pertinenti. Non inventare fonti; rispondi solo se le fonti locali sono sufficienti, altrimenti dichiara il limite.")
@@ -679,7 +801,9 @@ export default {
         externalSourcesAvailable: externalNews.available,
         institutionalSourcesAvailable: officialSources.length > 0,
         visitingHoursAvailable: Boolean(visitingInfo && visitingInfo.available),
-        sources: sourceItems.slice(0, 7).map(item => ({
+        leadershipInfoAvailable: Boolean(leadershipInfo && leadershipInfo.available),
+        targetedNewsSearch: Boolean(externalNews.targetedSearch),
+        sources: sourceItems.slice(0, 9).map(item => ({
           title: item.title,
           url: item.url,
           domain: item.domain,
