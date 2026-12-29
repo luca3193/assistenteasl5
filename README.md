@@ -1,4 +1,4 @@
-# Assistente ASL5 2.7.1
+# Assistente ASL5 2.8.0
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -103,3 +103,8 @@ Le pagine vengono recuperate al momento della domanda con normali richieste HTTP
 
 
 I numeri telefonici restituiti dall'assistente sono resi selezionabili con collegamento `tel:` per avviare la chiamata dai dispositivi compatibili.
+
+
+## Interfaccia semplificata 2.8.0
+
+L'interfaccia mette la chat al centro della schermata. La navigazione per argomenti, i numeri utili e i collegamenti istituzionali sono raccolti in un pannello secondario espandibile sotto la conversazione; la schermata iniziale non mostra più colonne laterali o schede informative concorrenti. Il campo di domanda e la conversazione hanno più spazio sia su desktop sia su smartphone.
