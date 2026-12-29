@@ -30,17 +30,17 @@ TABLE_SETTINGS = {
 }
 
 def clean(value: object) -> str:
-    return re.sub(r"\\s+", " ", str(value or "")).strip()
+    return re.sub(r"\s+", " ", str(value or "")).strip()
 
 def parse_money(value: str) -> int | float | None:
-    match = re.search(r"\\d+(?:[.,]\\d{1,2})?", value.replace(" ", ""))
+    match = re.search(r"\d+(?:[.,]\d{1,2})?", value.replace(" ", ""))
     if not match:
         return None
     number = float(match.group(0).replace(",", "."))
     return int(number) if number.is_integer() else number
 
 def parse_time(value: str) -> str:
-    match = re.search(r"\\b\\d{1,2}[.:]\\d{2}\\b", value)
+    match = re.search(r"\b\d{1,2}[.:]\d{2}\b", value)
     return match.group(0).replace(":", ".") if match else ""
 
 def parse_row(cells: list[object], page_number: int) -> dict | None:
@@ -137,7 +137,7 @@ def main() -> int:
             "rows": records,
         }
         output_path.write_text(
-            "export default " + json.dumps(dataset, ensure_ascii=False, separators=(",", ":")) + ";\\n",
+            "export default " + json.dumps(dataset, ensure_ascii=False, separators=(",", ":")) + ";\n",
             encoding="utf-8",
         )
         print(f"Tariffario ASL5 estratto: {len(records)} righe uniche · {DATASET_DATE}")
