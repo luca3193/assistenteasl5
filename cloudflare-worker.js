@@ -341,7 +341,9 @@ function extractDepartmentContacts(text) {
     ["Ambulatorio", /^Ambulatorio\s*:?\s*/i, 4],
     ["Day Hospital", /^Day Hospital\s*:?\s*/i, 5],
     ["Fisiopatologia Respiratoria", /^Fisiopatologia Respiratoria\s*:?\s*/i, 6],
-    ["Coordinatore infermieristico", /^Coordinatore Infermieristico\b\s*[-:]?\s*/i, 7]
+    ["Coordinatore infermieristico", /^Coordinatore Infermieristico\b\s*[-:]?\s*/i, 7],
+    ["Coordinatore sanitario", /^Coordinatore Sanitario\b\s*[-:]?\s*/i, 8],
+    ["Coordinatore", /^Coordinatore(?!\s+(?:Infermieristico|Sanitario))\b\s*[-:]?\s*/i, 9]
   ];
 
   for (const line of lines) {
@@ -497,7 +499,7 @@ REGOLE OBBLIGATORIE:
 7. Usa citazioni numerate [1], [2] riferendoti esclusivamente alle fonti numerate effettivamente fornite nel contesto, comprese le pagine istituzionali ASL5. L'interfaccia mostrerà i link corrispondenti. Non creare URL.
 8. Mantieni il contesto della conversazione, ma non dare per scontati dettagli non dichiarati.
 9. Quando l’utente chiede dove eseguire un esame, riconosci la specialità e usa la scheda locale più pertinente per indicare struttura, reparto/ambulatorio, sede e modalità di prenotazione documentata. Non rispondere solo con la specialità o con un generico “contatta il CUP”.
-10. Per domande sugli orari di visita ai degenti, usa prima i dati specifici del reparto recuperati dalle pagine ASL5. Se non è indicato un orario specifico, usa gli orari generali della sede solo presentandoli come generali e precisa che il reparto può avere eccezioni. Se non è disponibile un orario affidabile, dillo chiaramente e consiglia di telefonare al reparto usando il recapito pubblicato con la sua etichetta corretta (Reparto, Segreteria, Accettazione o Coordinatore infermieristico). Se non esiste un numero diretto pubblicato, indica il centralino 0187 5331 e chiedi di farsi passare il reparto. Non inventare numeri e non presentare il numero del coordinatore come numero del reparto.
+10. Per domande sugli orari di visita ai degenti, usa prima i dati specifici del reparto recuperati dalle pagine ASL5. Se non è indicato un orario specifico, usa gli orari generali della sede solo presentandoli come generali e precisa che il reparto può avere eccezioni. Se non è disponibile un orario affidabile, dillo chiaramente e consiglia di telefonare al reparto usando il recapito pubblicato con la sua etichetta corretta (Reparto, Segreteria, Accettazione, Ambulatorio o Coordinatore). Se non esiste un numero diretto pubblicato, indica il centralino 0187 5331 e chiedi di farsi passare il reparto. Non inventare numeri e non presentare il numero del coordinatore come numero del reparto.
 11. Se l’utente chiede solo gli orari generali o non specifica il reparto, fornisci gli orari distinti per Sant’Andrea, San Bartolomeo e San Nicolò, segnala le eccezioni già pubblicate e chiedi quale reparto intende per una risposta precisa.
 12. Per esami con più sedi o percorsi differenti, spiega la distinzione: non attribuire tutte le prestazioni a un unico ospedale. Se manca un dettaglio che cambia la sede (ad esempio tipo di ecografia o distretto corporeo), chiedi una sola domanda mirata. Se la fonte conferma la sede ma non la modalità di prenotazione, dichiaralo chiaramente e non inventare il percorso.
 13. Le schede locali possono descrivere sedi e prestazioni diverse: usa solo le informazioni della scheda che corrisponde all’esame richiesto, non trasferire automaticamente sede e prenotazione da una specialità all’altra.
