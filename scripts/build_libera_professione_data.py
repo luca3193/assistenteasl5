@@ -130,6 +130,23 @@ def main() -> int:
     try:
         download_pdf(pdf_path)
         records = extract_records(pdf_path)
+        orl_rows = [
+            row for row in records
+            if "OTOIATRA" in row["qualification"].upper()
+            or "OTORINOLARINGOIATR" in row["service"].upper()
+            or "VISITA ORL" in row["service"].upper()
+        ]
+        orl_professionals = sorted({row["doctor"] for row in orl_rows})
+        if len(orl_professionals) < 2:
+            raise RuntimeError(
+                "Verifica ORL non superata: il tariffario estratto non contiene "
+                "almeno due professionisti otorinolaringoiatri riconoscibili."
+            )
+        print(
+            "Verifica ORL: "
+            f"{len(orl_rows)} righe · {len(orl_professionals)} professionisti: "
+            + ", ".join(orl_professionals)
+        )
         dataset = {
             "documentDate": DATASET_DATE,
             "sourceUrl": PDF_URL,
