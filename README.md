@@ -15,6 +15,16 @@ Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e J
 - Pulsante nell’app installata per controllare gli aggiornamenti del service worker e applicarli senza disinstallare/reinstallare la PWA.
 - Le domande non vengono salvate in un account o in un archivio personale.
 
+## Libera Professione intramoenia: ricerca in chat
+
+La chat AI può consultare il tariffario ufficiale ASL5 e rispondere a domande su professionisti, qualifiche, prestazioni, tariffe, sedi, giorni e fasce orarie.
+
+Il workflow Cloudflare scarica il PDF istituzionale "Elenco dei professionisti esercitanti l'attività di Libera Professione Intramuraria" e genera, prima del deploy, il modulo temporaneo `libera-professione-data.js`. L'estrazione usa `pdfplumber` sulle tabelle del PDF; il deploy viene interrotto se il documento non restituisce un numero minimo di righe valide. Il modulo generato viene incluso nel bundle del Worker e non è un file statico pubblicato su GitHub Pages.
+
+Il documento attualmente integrato è aggiornato al **16/11/2026**. La chat deve sempre dichiarare la data del tariffario e non deve presentare le fasce orarie come disponibilità in tempo reale. Per verificare e prenotare una prestazione, il canale dedicato ASL5 è **0187 604888**, dal lunedì al venerdì 8:00–13:00 e 14:00–17:00; email `liberaprofessione@asl5.liguria.it`.
+
+Il workflow dipende dal PDF ufficiale e da `scripts/build_libera_professione_data.py`. Se ASL5 sostituisce il documento con un nuovo URL o una diversa struttura tabellare, aggiornare lo script e verificare il numero di righe estratte prima di distribuire.
+
 ## Pubblicazione su GitHub Pages
 
 Il sito viene pubblicato dal branch `main`, cartella `/ (root)`, tramite **Settings → Pages**.
