@@ -16,6 +16,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: deploy-worker-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Deploy Cloudflare Worker
@@ -64,8 +68,15 @@ jobs:
           if git diff --cached --quiet; then
             echo "Versione già registrata."
           else
-            git commit -m "chore(data): record latest ASL5 intramoenia tariffario"
-            git push
+            # Reconcile a concurrent metadata update before pushing.
+            git pull --rebase origin main
+            git add .github/libera-professione-version.json
+            if git diff --cached --quiet; then
+              echo "La stessa versione è già stata registrata da un'esecuzione concorrente."
+            else
+              git commit -m "chore(data): record latest ASL5 intramoenia tariffario"
+              git push
+            fi
           fi
 
       - name: Deploy Worker
