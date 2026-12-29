@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.10.0
+ * Assistente ASL5 2.11.0
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -277,7 +277,15 @@ const toast = document.getElementById('toast');
 const assistantStatus = document.getElementById('assistantStatus');
 let lastAssistantMessageText = '';
 let toastTimer = null;
-const AI_ENDPOINT = 'https://assistente-asl5-ai.lucameo3193.workers.dev/chat';
+const AI_BASE = 'https://assistente-asl5-ai.lucameo3193.workers.dev';
+const AI_ENDPOINT = AI_BASE + '/chat';
+const STAFF_AI_ENDPOINT = AI_BASE + '/staff/chat';
+const STAFF_SESSION_ENDPOINT = AI_BASE + '/staff/session';
+const STAFF_SESSION_KEY = 'asl5-staff-session-v1';
+const staffButton = document.getElementById('staffButton');
+const updateAppButton = document.getElementById('updateAppButton');
+let staffSessionToken = '';
+try { staffSessionToken = sessionStorage.getItem(STAFF_SESSION_KEY) || ''; } catch { staffSessionToken = ''; }
 const conversationHistory = [];
 
 function normalize(value) {
@@ -743,9 +751,12 @@ async function sendQuestion(question) {
   const typingIndicator = addTypingIndicator();
 
   try {
-    const response = await fetch(AI_ENDPOINT, {
+    const staffMode = isStaffSessionActive();
+    const requestHeaders = { 'Content-Type': 'application/json' };
+    if (staffMode) requestHeaders.Authorization = 'Bearer ' + staffSessionToken;
+    const response = await fetch(staffMode ? STAFF_AI_ENDPOINT : AI_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: requestHeaders,
       body: JSON.stringify({
         messages: conversationHistory.slice(-12),
         sources: getSourcePayload(sourceQuestion)
@@ -756,6 +767,10 @@ async function sendQuestion(question) {
     try { data = await response.json(); }
     catch { throw new Error('Il servizio ha restituito una risposta non leggibile.'); }
 
+    if (response.status === 401 && staffMode) {
+      clearStaffSession();
+      throw new Error('La sessione dell’area interna è scaduta. Accedi di nuovo per consultare le informazioni riservate.');
+    }
     if (!response.ok) {
       throw new Error(data && data.error ? data.error : 'Il servizio AI non è momentaneamente disponibile.');
     }
@@ -763,7 +778,9 @@ async function sendQuestion(question) {
       throw new Error('Non ho ricevuto una risposta valida. Riprova.');
     }
 
-    assistantStatus.textContent = data.institutionalSourcesAvailable ? 'Risposta generata · pagine ASL5 consultate' : (data.externalSourcesAvailable ? 'Risposta generata · feed RSS consultati' : 'Risposta generata · guida ASL5');
+    assistantStatus.textContent = staffMode
+      ? (data.directoryAvailable ? 'Area interna · rubrica consultata' : 'Area interna attiva · rubrica non ancora configurata')
+      : (data.institutionalSourcesAvailable ? 'Risposta generata · pagine ASL5 consultate' : (data.externalSourcesAvailable ? 'Risposta generata · feed RSS consultati' : 'Risposta generata · guida ASL5'));
     addAssistantAIAnswer(data.answer.trim(), sourceQuestion, data.sources || []);
   } catch (error) {
     console.error('Assistente ASL5 AI:', error);
@@ -870,9 +887,148 @@ installButton.addEventListener('click', async () => {
 });
 window.addEventListener('appinstalled', () => { installButton.hidden = true; showToast('Assistente ASL5 installato'); });
 
-// Service worker: richiesto solo su HTTPS o localhost.
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {
-    assistantStatus.textContent = 'Guida locale disponibile · cache offline non attiva';
-  }));
+// Accesso riservato: il token viene mantenuto solo nella scheda/app corrente.
+function isStaffSessionActive() {
+  if (!staffSessionToken) return false;
+  try {
+    const payloadPart = staffSessionToken.split('.')[1];
+    if (!payloadPart) throw new Error('Token non valido');
+    const payload = JSON.parse(atob(payloadPart.replace(/-/g, '+').replace(/_/g, '/')));
+    if (!payload.exp || payload.exp * 1000 <= Date.now()) {
+      clearStaffSession();
+      return false;
+    }
+    return true;
+  } catch {
+    clearStaffSession();
+    return false;
+  }
 }
+
+function syncStaffButton() {
+  const active = isStaffSessionActive();
+  staffButton.textContent = active ? 'Esci area interna' : 'Area interna';
+  staffButton.classList.toggle('is-active', active);
+  staffButton.setAttribute('aria-pressed', active ? 'true' : 'false');
+  staffButton.title = active ? 'Disconnetti l’accesso riservato' : 'Accedi con l’identità autorizzata';
+}
+
+function clearStaffSession() {
+  staffSessionToken = '';
+  try { sessionStorage.removeItem(STAFF_SESSION_KEY); } catch {}
+  if (staffButton) syncStaffButton();
+}
+
+staffButton.addEventListener('click', () => {
+  if (isStaffSessionActive()) {
+    clearStaffSession();
+    showToast('Accesso all’area interna terminato');
+    return;
+  }
+  const popup = window.open(STAFF_SESSION_ENDPOINT, 'asl5-staff-access', 'popup,width=520,height=680');
+  if (!popup) {
+    showToast('Consenti i popup per completare l’accesso personale');
+    return;
+  }
+  showToast('Completa l’accesso nella finestra aperta');
+});
+
+window.addEventListener('message', event => {
+  if (event.origin !== AI_BASE || !event.data || event.data.type !== 'asl5-staff-session') return;
+  if (typeof event.data.token !== 'string' || !event.data.token) return;
+  staffSessionToken = event.data.token;
+  try { sessionStorage.setItem(STAFF_SESSION_KEY, staffSessionToken); } catch {}
+  syncStaffButton();
+  showToast('Accesso all’area interna attivato');
+});
+
+syncStaffButton();
+
+// Aggiornamento manuale PWA: chiede al browser di verificare sw.js.
+// Il nuovo service worker esegue skipWaiting e controllerchange provoca il reload.
+let appServiceWorkerRegistration = null;
+let appUpdateInProgress = false;
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (appUpdateInProgress) location.reload();
+  });
+  window.addEventListener('load', async () => {
+    try {
+      appServiceWorkerRegistration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+    } catch {
+      assistantStatus.textContent = 'Guida locale disponibile · cache offline non attiva';
+    }
+  });
+}
+
+updateAppButton.addEventListener('click', async () => {
+  if (appUpdateInProgress) return;
+  if (!navigator.onLine) {
+    showToast('Collegati a Internet per controllare gli aggiornamenti');
+    return;
+  }
+  if (!('serviceWorker' in navigator)) {
+    showToast('Aggiorno la pagina…');
+    location.reload();
+    return;
+  }
+
+  appUpdateInProgress = true;
+  updateAppButton.disabled = true;
+  updateAppButton.innerHTML = '<span aria-hidden="true">↻</span> Controllo…';
+  let controllerChanged = false;
+  const onControllerChange = () => { controllerChanged = true; };
+  navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+
+  try {
+    appServiceWorkerRegistration = appServiceWorkerRegistration ||
+      await navigator.serviceWorker.getRegistration() ||
+      await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+    await appServiceWorkerRegistration.update();
+
+    if (appServiceWorkerRegistration.waiting) {
+      appServiceWorkerRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+
+    const installingWorker = appServiceWorkerRegistration.installing;
+    if (installingWorker) {
+      await new Promise(resolve => {
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          installingWorker.removeEventListener('statechange', onStateChange);
+          resolve();
+        };
+        const onStateChange = () => {
+          if (installingWorker.state === 'installed' || installingWorker.state === 'redundant') finish();
+        };
+        installingWorker.addEventListener('statechange', onStateChange);
+        if (installingWorker.state === 'installed' || installingWorker.state === 'redundant') finish();
+        setTimeout(finish, 12000);
+      });
+    }
+
+    if (appServiceWorkerRegistration.waiting) {
+      appServiceWorkerRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+    await new Promise(resolve => setTimeout(resolve, 1200));
+
+    if (controllerChanged) {
+      showToast('Aggiornamento installato · riavvio app');
+      location.reload();
+      return;
+    }
+    showToast('L’app è già aggiornata');
+    assistantStatus.textContent = 'App aggiornata';
+  } catch (error) {
+    console.error('Aggiornamento Assistente ASL5:', error);
+    showToast('Non è stato possibile controllare gli aggiornamenti');
+  } finally {
+    navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+    appUpdateInProgress = false;
+    updateAppButton.disabled = false;
+    updateAppButton.innerHTML = '<span aria-hidden="true">↻</span> Aggiorna';
+  }
+});
