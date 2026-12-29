@@ -288,6 +288,73 @@ function normalize(value) {
   return String(value || '').toLocaleLowerCase('it-IT').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+const CHAT_LOCALITIES = [
+  'la spezia', 'sarzana', 'san bartolomeo', 'luni', 'brugnato', 'levanto',
+  'ceparana', 'bolano', 'padivarma', 'sesta godano', 'zignago',
+  'rocchetta di vara', 'follo', 'arcola', 'lerici', 'ameglia',
+  'castelnuovo magra', 'santo stefano di magra', 'vezzano ligure',
+  'ricco del golfo', 'calice al cornoviglio', 'varese ligure', 'framura',
+  'bonassola', 'deiva marina', 'carrodano', 'borghetto vara', 'pignone',
+  'portovenere', 'ortonofo', 'ortonovo'
+];
+
+const CHAT_SUBJECTS = [
+  'geriatria', 'diabetologia', 'diabetico', 'cardiologia',
+  'gastroenterologia', 'nefrologia', 'neurologia', 'pneumologia',
+  'urologia', 'ortopedia', 'oncologia', 'pediatria', 'radiologia',
+  'dermatologia', 'malattie infettive', 'ostetricia', 'ginecologia',
+  'otorinolaringoiatria', 'rianimazione', 'casa della comunita',
+  'casa di comunita', 'medico di medicina generale', 'medico di base',
+  'ambulatorio di prossimita', 'cup', 'anagrafe', 'pua'
+];
+
+function findChatTerms(value, terms) {
+  const padded = ' ' + normalize(value) + ' ';
+  return terms.filter(term => padded.includes(' ' + normalize(term) + ' '));
+}
+
+function shouldStartNewTopic(question) {
+  if (!conversationHistory.some(message => message.role === 'user')) return false;
+
+  const current = String(question || '').trim();
+  const normalized = normalize(current);
+  const previousUserText = conversationHistory
+    .filter(message => message.role === 'user')
+    .map(message => message.content)
+    .join(' ');
+  const lastAssistant = [...conversationHistory].reverse()
+    .find(message => message.role === 'assistant');
+  const assistantAskedClarification = Boolean(lastAssistant && /\?\s*$/.test(lastAssistant.content.trim()));
+  const explicitNewTopic = /^(?:a proposito|altra domanda|cambiando argomento|passiamo a|cambio argomento|ora parliamo di|nuovo argomento)\b/i.test(current);
+  if (explicitNewTopic) return true;
+
+  const currentLocations = findChatTerms(current, CHAT_LOCALITIES);
+  const previousLocations = findChatTerms(previousUserText, CHAT_LOCALITIES);
+  const currentSubjects = findChatTerms(current, CHAT_SUBJECTS);
+  const previousSubjects = findChatTerms(previousUserText, CHAT_SUBJECTS);
+  const words = normalized.split(/\s+/).filter(Boolean);
+  const locationOnlyClarification = assistantAskedClarification &&
+    currentLocations.length > 0 &&
+    !currentSubjects.length &&
+    words.length <= 3 &&
+    !/\b(asl5|asl 5|distretto|sede|sportello|pua|anagrafe|cup)\b/.test(normalized);
+
+  const locationChanged = currentLocations.length > 0 &&
+    previousLocations.length > 0 &&
+    !currentLocations.some(location => previousLocations.includes(location)) &&
+    !locationOnlyClarification;
+  const subjectChanged = currentSubjects.length > 0 &&
+    previousSubjects.length > 0 &&
+    !currentSubjects.some(subject => previousSubjects.includes(subject));
+  const completeNewServiceQuestion = currentSubjects.length > 0 && !assistantAskedClarification;
+  const explicitFacilityAtNewLocation = currentLocations.length > 0 &&
+    /\b(asl5|asl 5|distretto|sede|sportello|pua|anagrafe|cup)\b/.test(normalized) &&
+    !locationOnlyClarification;
+
+  return !assistantAskedClarification &&
+    (locationChanged || subjectChanged || completeNewServiceQuestion || explicitFacilityAtNewLocation);
+}
+
 function findAnswer(question) {
   const query = normalize(question);
   const tokens = query.split(' ').filter(token => (token.length > 2 || ['rx', 'rm', 'tc'].includes(token)) && !['come', 'dove', 'quale', 'quali', 'posso', 'vorrei', 'della', 'delle', 'degli', 'sono', 'fare', 'per', 'una', 'uno', 'che', 'con', 'del', 'alla', 'alle', 'allo', 'nel', 'nella'].includes(token));
@@ -429,6 +496,35 @@ function setActiveCategory(question) {
     button.classList.toggle('active', isActive);
   });
 }
+
+function resetConversation(showNotice = false) {
+  chatPanel.replaceChildren();
+  const welcome = document.createElement('article');
+  welcome.className = 'message message-assistant welcome-message';
+  const bubble = document.createElement('div');
+  bubble.className = 'message-bubble';
+  const kicker = document.createElement('div');
+  kicker.className = 'message-kicker';
+  kicker.textContent = 'NUOVO ARGOMENTO';
+  const title = document.createElement('h2');
+  title.textContent = 'Da dove vuoi iniziare?';
+  const p = document.createElement('p');
+  p.textContent = 'Il contesto precedente è stato azzerato. Scrivi una nuova domanda o scegli una categoria.';
+  bubble.append(kicker, title, p);
+  welcome.appendChild(bubble);
+  chatPanel.appendChild(welcome);
+
+  questionInput.value = '';
+  lastAssistantMessageText = '';
+  conversationHistory.length = 0;
+  lastSuccessfulRouteMode = null;
+  copyLastButton.disabled = true;
+  shareLastButton.disabled = true;
+  assistantStatus.textContent = 'Nuovo argomento · contesto azzerato';
+  setActiveCategory('');
+  if (showNotice) showToast('Nuovo argomento: contesto precedente azzerato');
+}
+
 
 const QUESTION_STOPWORDS = new Set([
   'quali','quale','come','dove','quando','quanto','quanta','quanti','quante',
@@ -737,6 +833,11 @@ async function sendQuestion(question) {
   const text = String(question || '').trim();
   if (!text || sendButton.disabled) return;
 
+  if (shouldStartNewTopic(text)) {
+    resetConversation(false);
+    showToast('Nuovo argomento rilevato: contesto precedente azzerato');
+  }
+
   addUserMessage(text);
   questionInput.value = '';
   conversationHistory.push({ role: 'user', content: text });
@@ -779,7 +880,7 @@ async function sendQuestion(question) {
       // Non trasferire al modello pubblico messaggi o risposte che possono contenere
       // numeri/nominativi restituiti dalla rubrica durante una precedente sessione interna.
       if (lastSuccessfulRouteMode === 'internal') {
-        document.getElementById('clearChat').click();
+        resetConversation(false);
         addUserMessage(text);
         conversationHistory.push({ role: 'user', content: text });
         sourceQuestion = text;
@@ -839,27 +940,13 @@ questionForm.addEventListener('submit', event => {
 document.querySelectorAll('[data-question]').forEach(button => {
   button.addEventListener('click', () => {
     const question = button.dataset.question || button.textContent.trim();
+    if (conversationHistory.length) resetConversation(false);
     setActiveCategory(question);
     sendQuestion(question);
   });
 });
 
-document.getElementById('clearChat').addEventListener('click', () => {
-  chatPanel.replaceChildren();
-  const welcome = document.createElement('article');
-  welcome.className = 'message message-assistant welcome-message';
-  const bubble = document.createElement('div');
-  bubble.className = 'message-bubble';
-  const kicker = document.createElement('div'); kicker.className = 'message-kicker'; kicker.textContent = 'NUOVA CONVERSAZIONE';
-  const title = document.createElement('h2'); title.textContent = 'Da dove vuoi iniziare?';
-  const p = document.createElement('p'); p.textContent = 'Scrivi la tua domanda o scegli una categoria. Non inserire dati sanitari o personali.';
-  bubble.append(kicker, title, p); welcome.appendChild(bubble); chatPanel.appendChild(welcome);
-  lastAssistantMessageText = '';
-  conversationHistory.length = 0;
-  lastSuccessfulRouteMode = null;
-  copyLastButton.disabled = true; shareLastButton.disabled = true;
-  assistantStatus.textContent = 'Ricerca nella guida locale';
-});
+document.getElementById('clearChat').addEventListener('click', () => resetConversation(true));
 
 copyLastButton.addEventListener('click', async () => {
   if (!lastAssistantMessageText) return;
