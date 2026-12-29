@@ -810,6 +810,78 @@ async function searchPublicDirectory(env, question) {
   }
 }
 
+
+function isSarzanaDiabetologyQuestion(question) {
+  const q = normalizeDirectoryText(question);
+  const asksDiabetes = /\b(diabet\w*|antidiabet\w*|cad|centro antidiabetico)\b/.test(q);
+  const specifiesSarzana = /\b(sarzana|san bartolomeo|bartolomeo)\b/.test(q);
+  return asksDiabetes && specifiesSarzana;
+}
+
+async function fetchSarzanaDiabetologyContacts(env) {
+  const officialPath = "/Home/SpecialitaServizi/Reparto.aspx?rid=14";
+  const contactsPath = "/Home/Contatti.aspx";
+  const [detail, contacts, stored] = await Promise.all([
+    fetchASL5Page(officialPath),
+    fetchASL5Page(contactsPath),
+    env.ASL5_DIRECTORY && typeof env.ASL5_DIRECTORY.get === "function"
+      ? env.ASL5_DIRECTORY.get("directory:v1").catch(() => null)
+      : Promise.resolve(null)
+  ]);
+
+  let directPhone = "";
+  if (detail) {
+    const text = detail.text || "";
+    const sarzanaIndex = text.toLocaleUpperCase("it-IT").indexOf("OSPEDALE SAN BARTOLOMEO");
+    if (sarzanaIndex >= 0) {
+      const section = text.slice(sarzanaIndex, sarzanaIndex + 700);
+      const phoneMatch = section.match(/TELEFONO\s*:\s*([+\d\s./-]{8,})/i);
+      if (phoneMatch) directPhone = phoneMatch[1].replace(/\D/g, "");
+    }
+  }
+
+  let centralino = "";
+  if (contacts) {
+    const text = contacts.text || "";
+    const sarzanaIndex = text.toLocaleUpperCase("it-IT").indexOf('STABILIMENTO OSPEDALIERO "SAN BARTOLOMEO"');
+    const section = sarzanaIndex >= 0 ? text.slice(sarzanaIndex, sarzanaIndex + 420) : "";
+    const phoneMatch = section.match(/Telefono\s*:\s*([+\d\s./-]{8,})/i);
+    if (phoneMatch) centralino = phoneMatch[1].replace(/\D/g, "");
+  }
+
+  let pdfConvertedPhone = "";
+  let pdfCadMatch = false;
+  try {
+    const payload = stored ? JSON.parse(stored) : null;
+    const records = Array.isArray(payload) ? payload : payload && Array.isArray(payload.records) ? payload.records : [];
+    const cadRows = records.map(normalizeDirectoryRecord).filter(record => {
+      const location = normalizeDirectoryText([record.site, record.category, record.address].join(" "));
+      const label = normalizeDirectoryText([record.unit, record.function].join(" "));
+      return /\bsarzana\b|\bsan bartolomeo\b/.test(location) &&
+        /\bcad\b|diabet|antidiabet/.test(label) &&
+        /\binfermeria\b/.test(label);
+    });
+    const phones = cadRows.map(record => publicPhoneFromDirectoryValue(record.number)).filter(Boolean);
+    pdfConvertedPhone = phones.find(Boolean) || "";
+    pdfCadMatch = Boolean(pdfConvertedPhone);
+  } catch (error) {
+    console.warn("PDF CAD cross-check unavailable:", error);
+  }
+
+  const matched = Boolean(directPhone && pdfConvertedPhone && directPhone === pdfConvertedPhone);
+  return {
+    directPhone,
+    centralino: centralino || HOSPITAL_CENTRALINO,
+    pdfConvertedPhone,
+    pdfCadMatch,
+    matched,
+    officialServiceUrl: ASL5_BASE_URL + officialPath,
+    officialContactsUrl: ASL5_BASE_URL + contactsPath,
+    officialServiceAvailable: Boolean(detail),
+    officialContactsAvailable: Boolean(contacts)
+  };
+}
+
 function formatPublicDirectoryContext(result) {
   if (!result.configured) return "Archivio contatti non configurato. Non inventare numeri.";
   if (result.error) return "Archivio contatti non leggibile. Non inventare numeri.";
@@ -1067,7 +1139,7 @@ REGOLE OBBLIGATORIE:
 21a. Per la mammografia, distingui il programma di screening su invito dal percorso con prescrizione medica: usa le schede ASL5 pertinenti. La pagina dello screening riporta il call center organizzativo per chiarimenti sugli inviti; la pagina “Tempi d’attesa” riporta i canali generali per prenotare le prestazioni con ricetta. Non presentare il numero del call center screening come canale per prenotare una mammografia prescritta.
 
 8f. CONTESTO ORGANIZZATIVO STORICO: quando viene fornito il funzionigramma, usalo solo per spiegare la struttura e le afferenze organizzative. Il documento è aggiornato a febbraio 2025: cita questa data nella risposta quando lo utilizzi, non presentarlo come assetto sicuramente attuale e non ricavare da esso i titolari odierni degli incarichi. Per i titolari attuali usa le verifiche istituzionali aggiornate.
-8g. RISERVATEZZA E CONTATTI PUBBLICI: la rubrica integrale e i dati nominativi possono essere consultati soltanto nelle richieste /staff/chat provenienti dalla rete autorizzata. Nelle richieste pubbliche /chat puoi usare esclusivamente il contesto denominato CONTATTI ORGANIZZATIVI PER CONSULTAZIONE PUBBLICA: contiene soltanto unità/reparto, funzione, sede e numeri telefonici convertiti. Riporta il numero convertito esattamente come fornito; non mostrare mai nominativi, cellulari, numeri interni originali, pagine o altri dati del PDF. Non ricostruire né elencare la rubrica. Se non trovi una voce pertinente, chiedi il nome preciso del reparto/ufficio o invita a contattare il centralino ASL5.
+8g. RISERVATEZZA E CONTATTI PUBBLICI: la rubrica integrale e i dati nominativi possono essere consultati soltanto nelle richieste /staff/chat provenienti dalla rete autorizzata. Nelle richieste pubbliche /chat puoi usare esclusivamente il contesto denominato CONTATTI ORGANIZZATIVI PER CONSULTAZIONE PUBBLICA: contiene soltanto unità/reparto, funzione, sede e numeri telefonici convertiti. Riporta il numero convertito esattamente come fornito; non mostrare mai nominativi, cellulari, numeri interni originali, pagine o altri dati del PDF. Non ricostruire né elencare la rubrica. Se non trovi una voce pertinente, chiedi il nome preciso del reparto/ufficio o invita a contattare il centralino ASL5. 8h. CORRISPONDENZA ESATTA DEI RECAPITI: non riutilizzare numeri comparsi nelle risposte precedenti o in altri turni come se fossero il contatto del servizio richiesto. Ogni numero deve essere collegato alla stessa unità operativa e alla stessa sede indicate nella domanda. Non chiamare mai “centralino” un numero di reparto, Day Surgery, infermeria, ambulatorio o altro interno convertito. Se la fonte ufficiale indica un numero diretto e un centralino, distinguili esplicitamente. In caso di dubbio non attribuire il numero: usa soltanto il centralino generale ufficiale oppure dichiara che il diretto non è verificato.
 Stile: chiaro, pratico, cordiale e sintetico. Usa elenchi solo quando aiutano davvero.`;
 
 export default {
@@ -1210,6 +1282,55 @@ export default {
     }
 
     const userQuestion = messages[messages.length - 1].content;
+
+    if (!staffIdentity && isSarzanaDiabetologyQuestion(userQuestion)) {
+      const cad = await fetchSarzanaDiabetologyContacts(env);
+      const details = [];
+      if (cad.directPhone) {
+        details.push("Telefono diretto Centro Antidiabetico / Ambulatori Diabetologici, Ospedale San Bartolomeo di Sarzana: " +
+          cad.directPhone.replace(/^(\d{4})(\d+)/, "$1 $2") + ".");
+      } else {
+        details.push("Il numero diretto della sede di Sarzana non è stato recuperato dalla pagina ufficiale in questa richiesta.");
+      }
+      details.push("Centralino generale dell'Ospedale San Bartolomeo: " +
+        cad.centralino.replace(/^(\d{4})(\d+)/, "$1 $2") + ".");
+      if (cad.matched) {
+        details.push("Verifica incrociata: il recapito della pagina ufficiale ASL5 coincide con quello ricavato dalla voce pertinente del PDF.");
+      } else if (cad.pdfCadMatch && cad.directPhone) {
+        details.push("Attenzione: il dato ricavato dal PDF non coincide con il numero della pagina ufficiale; viene mostrato come riferimento il numero pubblicato da ASL5.");
+      }
+      const sources = [
+        {
+          title: "ASL5 – Malattie Endocrine e Metaboliche (sede di Sarzana)",
+          url: cad.officialServiceUrl,
+          domain: "asl5.liguria.it",
+          type: "Fonte istituzionale"
+        },
+        {
+          title: "ASL5 – Contatti e centralino San Bartolomeo",
+          url: cad.officialContactsUrl,
+          domain: "asl5.liguria.it",
+          type: "Fonte istituzionale"
+        }
+      ];
+      return json({
+        answer: "Per il Centro Antidiabetico di Sarzana:\n\n" + details.join("\n\n"),
+        model: "directory-official-cross-check",
+        externalSourcesAvailable: false,
+        institutionalSourcesAvailable: Boolean(cad.officialServiceAvailable || cad.officialContactsAvailable),
+        visitingHoursAvailable: false,
+        leadershipInfoAvailable: false,
+        staffMode: false,
+        directoryAvailable: false,
+        directoryMatches: 0,
+        publicDirectoryAvailable: Boolean(cad.officialServiceAvailable),
+        publicDirectoryMatches: cad.pdfCadMatch ? 1 : 0,
+        directoryCrossCheck: cad.matched,
+        targetedNewsSearch: false,
+        sources
+      }, 200, origin);
+    }
+
     const isVisitingQuestion = isVisitingHoursQuestion(userQuestion);
     const leadershipQuestion = isLeadershipQuestion(userQuestion);
     const organizationQuestion = isOrganizationStructureQuestion(userQuestion);
