@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.12.5
+ * Assistente ASL5 2.12.6
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -382,6 +382,14 @@ function findDedicatedServiceAnswer(question) {
   const paidPrestations = query.includes('a pagamento') &&
     ['visita', 'visite', 'esami', 'prestazioni'].some(term => query.includes(term));
   if (!explicitALPI && !paidPrestations) return null;
+
+  // Le domande esplorative devono arrivare al Worker: qui si trova il tariffario
+  // con professionisti, prestazioni, prezzi, sedi e agende aperte.
+  const asksForProfessionalsOrPrices =
+    /\b(chi|che|quali|quale|quanti|quanto|professionist[ai]|specialist[ai]|medic[oi]|dottor[ei]|otorin[oi]|otorinolaringoiatr[ei]|orl|prezz[oi]|tariff[ae]|cost[oi]|costa|prestazion[ei]|visite?|esam[ei]|esercita|esercitano|lavora|lavorano)\b/.test(query);
+  if (asksForProfessionalsOrPrices) return null;
+
+  // La guida locale resta utile per le richieste generiche di contatto e accesso.
   return KNOWLEDGE_BASE.find(item => item.id === 'libera-professione') || null;
 }
 
