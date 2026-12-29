@@ -415,10 +415,14 @@ async function fetchVisitingInfo(question) {
   for (const department of departmentDetails) {
     context.push(
       "REPARTO: " + department.name +
-      "\nOrari specifici di visita pubblicati: " + (department.hours || "Nessun orario specifico individuato nella pagina del reparto consultata.") +
+      "\nOrari specifici di visita pubblicati: " + (department.hours || (department.repartoAvailable
+        ? "Nessun orario specifico individuato nella pagina del reparto consultata."
+        : "Pagina del reparto non raggiungibile in questa consultazione; usa solo gli orari generali della sede come riferimento provvisorio.")) +
       "\nRecapiti pubblicati: " + (department.numbers.length
         ? [...new Set(department.numbers.map(item => item.line || (item.label + ": " + item.number)))].join("; ")
-        : "Nessun numero diretto utilizzabile individuato nella scheda contatti.") +
+        : (department.contactAvailable
+          ? "Scheda contatti consultata: nessun numero diretto utilizzabile individuato."
+          : "Scheda contatti non raggiungibile; non è possibile confermare un numero diretto.")) +
       "\nCentralino alternativo: " + HOSPITAL_CENTRALINO +
       "\nPagina reparto: " + department.detailUrl +
       "\nPagina recapiti reparto: " + department.contactUrl
