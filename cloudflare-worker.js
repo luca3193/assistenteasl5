@@ -1074,28 +1074,22 @@ const CLINICAL_SERVICE_INTENTS = [
   }
 ];
 
-function matchClinicalServiceIntent(question) {
+function matchClinicalServiceIntents(question) {
   const normalized = " " + normalizeDirectoryText(question) + " ";
   const matches = [];
   for (const intent of CLINICAL_SERVICE_INTENTS) {
-    for (const alias of intent.aliases) {
-      const phrase = " " + normalizeDirectoryText(alias) + " ";
-      if (normalized.includes(phrase)) {
-        matches.push({ intent, alias, length: phrase.length });
-      }
+    const matchedAliases = intent.aliases
+      .map(alias => ({ alias, phrase: " " + normalizeDirectoryText(alias) + " " }))
+      .filter(item => normalized.includes(item.phrase))
+      .sort((a, b) => b.phrase.length - a.phrase.length);
+    if (matchedAliases.length) {
+      matches.push({ intent, alias: matchedAliases[0].alias, length: matchedAliases[0].phrase.length });
     }
   }
-  if (!matches.length) return null;
-  matches.sort((a, b) => b.length - a.length);
-  const selected = matches[0];
-  const distinctIntents = [...new Set(matches.map(item => item.intent.id))];
-  if (distinctIntents.length > 1) {
-    const specific = matches.find(item =>
-      item.intent.id === "psoriasis" || item.intent.id === "urethritis" || item.intent.id === "sti"
-    );
-    return specific ? specific.intent : selected.intent;
-  }
-  return selected.intent;
+  return matches
+    .sort((a, b) => b.length - a.length)
+    .slice(0, 3)
+    .map(item => item.intent);
 }
 
 function extractClinicalExcerpt(text, patterns, maxLength = 1000) {
@@ -1119,7 +1113,8 @@ function extractLabelledPhone(text, label) {
     for (const match of line.matchAll(/(?:\s[-/]\s*|\s-\s*)(\d{5,6})\b/g)) {
       const suffix = match[1];
       if (suffix.length < primary.length && suffix.length >= 5) {
-        const expanded = primary.slice(0, primary.length - suffix.length) + suffix;
+        const areaPrefixLength = primary.startsWith("018") ? 4 : 3;
+        const expanded = primary.slice(0, areaPrefixLength) + suffix;
         if (/^0\d{7,10}$/.test(expanded)) numbers.push(expanded);
       }
     }
@@ -1774,12 +1769,22 @@ export default {
     const modelConversationMessages = conversationContext.messages;
 
     if (!staffIdentity) {
-      const clinicalIntent = matchClinicalServiceIntent(userQuestion);
-      if (clinicalIntent) {
-        const route = await fetchClinicalServiceRoute(clinicalIntent);
-        if (route && route.available) {
+      const clinicalIntents = matchClinicalServiceIntents(userQuestion);
+      if (clinicalIntents.length) {
+        const routes = await Promise.all(clinicalIntents.map(fetchClinicalServiceRoute));
+        const availableRoutes = routes.filter(route => route && route.available);
+        if (availableRoutes.length) {
+          const uniqueSources = [];
+          const seenSourceUrls = new Set();
+          for (const route of availableRoutes) {
+            for (const source of route.sources) {
+              if (seenSourceUrls.has(source.url)) continue;
+              seenSourceUrls.add(source.url);
+              uniqueSources.push(source);
+            }
+          }
           return json({
-            answer: route.answer,
+            answer: availableRoutes.map(route => route.answer).join("\n\n---\n\n"),
             model: "clinical-service-routing",
             externalSourcesAvailable: false,
             institutionalSourcesAvailable: true,
@@ -1791,7 +1796,7 @@ export default {
             publicDirectoryAvailable: false,
             publicDirectoryMatches: 0,
             targetedNewsSearch: false,
-            sources: route.sources
+            sources: uniqueSources.slice(0, 12)
           }, 200, origin);
         }
         return json({
