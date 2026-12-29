@@ -2,6 +2,12 @@ name = "assistente-asl5-ai"
 main = "cloudflare-worker.js"
 compatibility_date = "2026-12-28"
 workers_dev = true
+keep_vars = true
+
+# Dopo aver creato il namespace KV, aggiungere il binding con il relativo ID:
+# [[kv_namespaces]]
+# binding = "ASL5_DIRECTORY"
+# id = "<KV_NAMESPACE_ID>"
 
 [ai]
 binding = "AI"
