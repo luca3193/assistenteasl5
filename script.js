@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.12.8
+ * Assistente ASL5 2.12.9
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -1215,9 +1215,10 @@ function startVoiceRecognitionSession() {
   } catch {
     voiceRecognition = null;
     voiceListening = false;
-    voiceErrorMessage = 'Non riesco ad avviare il microfono. Controlla i permessi del browser.';
+    const errorMessage = 'Non riesco ad avviare il microfono. Controlla i permessi del browser.';
+    voiceErrorMessage = errorMessage;
     completeVoiceDictation();
-    showToast(voiceErrorMessage);
+    showToast(errorMessage);
   }
 }
 
