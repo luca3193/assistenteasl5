@@ -1,4 +1,4 @@
-# Assistente ASL5 2.10.2
+# Assistente ASL5 2.10.3
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -9,7 +9,7 @@ Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e J
 - Chat conversazionale collegata a Cloudflare Workers AI (Gemma 4 26B A4B), con continuità del contesto nella sessione, riconoscimento delle risposte brevi e fonti locali selezionate usando anche i passaggi precedenti.
 - Consultazione di feed RSS pubblici (Google News e Il Secolo XIX – La Spezia) senza API key e senza crediti AI Gateway; i link alle notizie utilizzate vengono mostrati nella risposta.
 - Priorità alle fonti istituzionali per procedure e indicazioni operative; testate giornalistiche come fonti secondarie per notizie e contesto.
-- Dettatura vocale, copia e condivisione delle risposte (quando supportate dal browser).
+- Contesto organizzativo ricavato dal Piano Organizzativo Aziendale ASL5 (aggiornamento febbraio 2025), passato al modello solo per domande sull'organigramma e sulle afferenze; non crea una schermata o un elenco consultabile.\n- Dettatura vocale, copia e condivisione delle risposte (quando supportate dal browser).
 - Installazione come PWA e cache offline dell'interfaccia.
 - Le domande non vengono salvate in un account o in un archivio personale.
 
@@ -49,7 +49,7 @@ La guida locale si trova nell'array `KNOWLEDGE_BASE` di `script.js`. Prima di mo
 
 Le risposte generate dall'AI dovranno essere basate sulle fonti ASL5 fornite al backend. Se le fonti non contengono la risposta, l'assistente deve dichiarare il limite e indirizzare al portale ufficiale, senza inventare procedure o contatti.
 
-## Privacy e limiti
+### Contesto organizzativo e rubrica interna\n\nIl Worker include un riepilogo delle strutture e delle afferenze tratto dal Piano Organizzativo Aziendale ASL 5 Spezzino, deliberazioni n. 592 del 20/06/2024 e n. 1137 del 24/12/2024, aggiornamento febbraio 2025. Questo contesto viene aggiunto alla richiesta del modello soltanto quando la domanda riguarda organigramma, dipartimenti, strutture o dipendenze organizzative. L'assistente deve indicare che si tratta di una fotografia storica e non usarla per affermare i titolari attuali degli incarichi.\n\nLa rubrica telefonica interna caricata per l'analisi non è stata inserita nel backend pubblico: contiene nominativi e recapiti che richiedono una verifica di autorizzazione e un canale con autenticazione prima di poter essere usati in un'app pubblica. Il contesto organizzativo integrato non contiene nominativi del personale né numeri interni o cellulari.\n\n## Privacy e limiti
 
 Il progetto è indipendente e non è affiliato, approvato né gestito da ASL 5 Spezzino. Non sostituisce i canali ufficiali, le indicazioni del personale sanitario o i servizi di emergenza.
 
