@@ -70,7 +70,9 @@ Il namespace Workers KV `ASL5_DIRECTORY` è già stato creato e il suo binding �
 
 La pagina di caricamento `https://assistente-asl5-ai.lucameo3193.workers.dev/staff/directory/upload` sarà raggiungibile soltanto quando `ASL5_INTERNAL_IP_CIDRS` è configurata e il dispositivo si trova sulla rete autorizzata. Carica l'indice JSON generato e il PDF originale. L'AI cerca nel JSON le voci più pertinenti e passa al modello al massimo 8 risultati; il PDF viene conservato come documento sorgente e non viene restituito agli utenti.
 
-L'indice contiene 2.813 righe estratte automaticamente dalle 69 pagine del PDF; ogni voce conserva il numero di pagina d'origine. Prima di considerare definitivi i recapiti, controllare le righe originali. La rubrica non viene committata nel repository, non viene inclusa nel JavaScript pubblico e non viene letta dal percorso `/chat`.
+L'indice contiene 2.813 righe estratte automaticamente dalle 69 pagine del PDF; ogni voce conserva il numero di pagina d'origine. Prima di considerare definitivi i recapiti, controllare le righe originali. La rubrica non viene committata nel repository né inclusa nel JavaScript pubblico. Il percorso `/staff/chat` conserva l'accesso completo solo dalla rete autorizzata. Il percorso pubblico `/chat` può consultare lo stesso indice esclusivamente per restituire contatti organizzativi filtrati: reparto/funzione, sede e numeri telefonici convertiti; non restituisce nominativi, cellulari personali, numeri interni originali o il PDF.
+
+Per i contatti restituiti dal percorso pubblico, il Worker converte gli interni di quattro cifre secondo queste regole: `2xxx` diventa `0187604` + le ultime tre cifre (esempio `2582` → `0187604582`); `3xxx`, `4xxx` e `5xxx` diventano `018753` + l'interno completo (esempi `3310` → `0187533310`, `4132` → `0187534132`, `5403` → `0187535403`). Gli altri formati non vengono esposti come numeri pubblici.
 
 ## Privacy e limiti
 
