@@ -71,7 +71,15 @@ Questa parte è predisposta nel Worker ma rimane inattiva finché non vengono ag
    - `ASL5_DIRECTORY_SIGNING_KEY`: secret casuale di almeno 32 caratteri;
    - `ASL5_STAFF_EMAILS`: elenco facoltativo di email autorizzate all'accesso, separate da virgola;
    - `ASL5_DIRECTORY_ADMIN_EMAILS`: email autorizzate a importare/sostituire la rubrica, separate da virgola.
-3. Crea un namespace **Workers KV** e aggiungilo al Worker come binding con nome esatto `ASL5_DIRECTORY`. Non caricare il JSON nel repository GitHub e non creare un binding pubblico.
+3. Crea un namespace **Workers KV** in Cloudflare. Copia il relativo ID e aggiungi al `wrangler.toml` questo blocco, sostituendo il segnaposto con l'ID reale:
+
+   ```toml
+   [[kv_namespaces]]
+   binding = "ASL5_DIRECTORY"
+   id = "<KV_NAMESPACE_ID>"
+   ```
+
+   Poi esegui il deploy del Worker. Il file `wrangler.toml` è la configurazione di riferimento per i binding; non basta crearli solo dal dashboard perché il successivo deploy con Wrangler può sovrascrivere la configurazione. Non caricare il JSON nel repository GitHub.
 4. Dopo aver collegato il KV, l'endpoint di importazione accetta un JSON con un array `records`. Ogni voce può contenere: `unit`, `function`, `surname`, `firstName`, `name`, `number`, `shortSP`, `shortSZ`, `category`, `site`, `address`. Il Worker normalizza i campi e memorizza il contenuto in KV, non nel codice sorgente.
 
 Esempio del formato di importazione:
