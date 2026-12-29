@@ -395,6 +395,8 @@ async function fetchVisitingInfo(question) {
       contactUrl: contact?.url || (ASL5_BASE_URL + "/Home/Contatto.aspx?rid=" + department.rid),
       hours,
       numbers,
+      repartoAvailable: Boolean(reparto),
+      contactAvailable: Boolean(contact),
       available: Boolean(reparto || contact)
     };
   }));
@@ -434,26 +436,30 @@ async function fetchVisitingInfo(question) {
     description: generalSection || VISITING_HOURS_FALLBACK
   });
   for (const department of departmentDetails) {
-    sources.push({
-      title: "ASL5 – " + department.name + " (reparto)",
-      url: department.detailUrl,
-      domain: "www.asl5.liguria.it",
-      type: "Fonte istituzionale",
-      publisher: "ASL5 Spezzino",
-      publishedDate: "",
-      description: department.hours || "La pagina del reparto è stata consultata, ma non riporta un orario specifico di visita individuabile."
-    });
-    sources.push({
-      title: "ASL5 – " + department.name + " (recapiti)",
-      url: department.contactUrl,
-      domain: "www.asl5.liguria.it",
-      type: "Fonte istituzionale",
-      publisher: "ASL5 Spezzino",
-      publishedDate: "",
-      description: department.numbers.length
-        ? [...new Set(department.numbers.map(item => item.line || (item.label + ": " + item.number)))].join("; ")
-        : "Nessun numero diretto utilizzabile individuato nella scheda contatti; centralino ospedaliero 0187 5331."
-    });
+    if (department.repartoAvailable) {
+      sources.push({
+        title: "ASL5 – " + department.name + " (reparto)",
+        url: department.detailUrl,
+        domain: "www.asl5.liguria.it",
+        type: "Fonte istituzionale",
+        publisher: "ASL5 Spezzino",
+        publishedDate: "",
+        description: department.hours || "La pagina del reparto è stata consultata, ma non riporta un orario specifico di visita individuabile."
+      });
+    }
+    if (department.contactAvailable) {
+      sources.push({
+        title: "ASL5 – " + department.name + " (recapiti)",
+        url: department.contactUrl,
+        domain: "www.asl5.liguria.it",
+        type: "Fonte istituzionale",
+        publisher: "ASL5 Spezzino",
+        publishedDate: "",
+        description: department.numbers.length
+          ? [...new Set(department.numbers.map(item => item.line || (item.label + ": " + item.number)))].join("; ")
+          : "Nessun numero diretto utilizzabile individuato nella scheda contatti; centralino ospedaliero 0187 5331."
+      });
+    }
   }
 
   return {
