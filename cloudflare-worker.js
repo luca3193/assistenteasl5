@@ -236,11 +236,14 @@ const ASL5_CONTEXT_LOCALITIES = [
 const ASL5_CONTEXT_SUBJECTS = [
   "geriatria", "diabetologia", "diabetico", "diabetica", "cardiologia",
   "gastroenterologia", "nefrologia", "neurologia", "pneumologia",
-  "urologia", "ortopedia", "oncologia", "pediatria", "radiologia",
-  "dermatologia", "malattie infettive", "ostetricia", "ginecologia",
-  "otorinolaringoiatria", "rianimazione", "casa della comunita",
-  "casa di comunita", "medico di medicina generale", "medico di base",
-  "ambulatorio di prossimita", "cup", "anagrafe", "pua"
+  "urologia", "uretrite", "uretriti", "urethritis", "psoriasi", "sifilide",
+  "gonorrea", "clamidia", "chlamydia", "herpes genitale", "condilomi",
+  "infezioni sessualmente trasmesse", "ist", "vitiligine", "dermatite",
+  "eczema", "acne", "melanoma", "radiologia", "dermatologia",
+  "malattie infettive", "ostetricia", "ginecologia", "otorinolaringoiatria",
+  "rianimazione", "casa della comunita", "casa di comunita",
+  "medico di medicina generale", "medico di base", "ambulatorio di prossimita",
+  "cup", "anagrafe", "pua"
 ];
 
 function findContextTerms(value, terms) {
@@ -1108,10 +1111,20 @@ function extractLabelledPhone(text, label) {
   const lines = String(text || "").split(/\n+/).map(line => line.trim()).filter(Boolean);
   const line = lines.find(item => new RegExp("^" + label + "\\s*:", "i").test(item));
   if (!line) return "";
-  const numbers = [...line.matchAll(/0\d{2,3}(?:[\s./-]?\d){5,7}/g)]
-    .map(match => match[0].replace(/\D/g, ""))
+  const matches = [...line.matchAll(/0\d{2,3}(?:[\s./-]?\d){5,7}/g)];
+  const numbers = matches.map(match => match[0].replace(/\D/g, ""))
     .filter(number => number.length >= 8 && number.length <= 11);
-  return numbers.join(" - ");
+  const primary = numbers[0] || "";
+  if (primary) {
+    for (const match of line.matchAll(/(?:\s[-/]\s*|\s-\s*)(\d{5,6})\b/g)) {
+      const suffix = match[1];
+      if (suffix.length < primary.length && suffix.length >= 5) {
+        const expanded = primary.slice(0, primary.length - suffix.length) + suffix;
+        if (/^0\d{7,10}$/.test(expanded)) numbers.push(expanded);
+      }
+    }
+  }
+  return [...new Set(numbers)].join(" - ");
 }
 
 async function fetchClinicalServiceRoute(intent) {
@@ -1781,6 +1794,21 @@ export default {
             sources: route.sources
           }, 200, origin);
         }
+        return json({
+          answer: "Ho riconosciuto il tema sanitario, ma in questa consultazione le pagine ASL5 necessarie non sono risultate disponibili. Per evitare indicazioni non verificate, non ti attribuisco un reparto o un esame: consulta il portale ASL5 oppure chiedi al medico curante quale servizio contattare.",
+          model: "clinical-service-routing-unavailable",
+          externalSourcesAvailable: false,
+          institutionalSourcesAvailable: false,
+          visitingHoursAvailable: false,
+          leadershipInfoAvailable: false,
+          staffMode: false,
+          directoryAvailable: false,
+          directoryMatches: 0,
+          publicDirectoryAvailable: false,
+          publicDirectoryMatches: 0,
+          targetedNewsSearch: false,
+          sources: []
+        }, 200, origin);
       }
     }
 
