@@ -270,7 +270,7 @@ function isLiberaProfessioneQuestion(question) {
 }
 
 const LIBERA_PROFESSIONE_STOPWORDS = new Set([
-  "chi", "che", "cosa", "come", "dove", "quando", "quanto", "quali", "quale", "qual", "e",
+  "chi", "che", "chio", "cosa", "come", "dove", "quando", "quanto", "quali", "quale", "qual", "e",
   "sono", "fa", "fanno", "esercita", "esercitano", "lavora", "lavorano",
   "professionista", "professionisti", "medico", "medici", "dottore", "dottori", "dott", "dottor", "dottoressa", "dr", "prof", "professor", "professoressa",
   "prezzo", "prezzi", "costo", "costi", "costa", "costano", "tariffa", "tariffe",
@@ -445,7 +445,22 @@ const LIBERA_PROFESSIONE_SPECIALTY_PREFIXES = {
   "tomografia": [
     "tc"
   ],
-  "otorino": [
+  "torino": [
+    "otoiatra",
+    "otorinolaringoiatr"
+  ],
+  "torini": [
+    "otoiatra",
+    "otorinolaringoiatr"
+  ],
+  "chiorini": [
+    "otoiatra",
+    "otorinolaringoiatr"
+  ],
+  "otorrino": [
+    "otoiatra",
+    "otorinolaringoiatr"
+  ],  "otorino": [
     "otoiatra",
     "otorinolaringoiatr"
   ],
