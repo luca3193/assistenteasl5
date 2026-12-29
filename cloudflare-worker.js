@@ -192,6 +192,7 @@ const VISITING_HOURS_FALLBACK = [
 ].join("\n");
 
 const DEPARTMENT_ALIASES = [
+  { aliases: ["geriatria", "geriatra"], target: "geriatria" },
   { aliases: ["cardio", "utic", "emodinamica"], target: "cardiologia" },
   { aliases: ["gastro", "endoscopia digestiva"], target: "gastroenterologia" },
   { aliases: ["infettive"], target: "malattie infettive" },
@@ -220,6 +221,28 @@ function normalizeDirectoryText(value) {
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function buildContextualUserQuestion(messages) {
+  const current = String(messages[messages.length - 1]?.content || "").trim();
+  const normalized = normalizeDirectoryText(current);
+  const words = normalized.split(/\s+/).filter(Boolean);
+  const hasNamedSubject = /\b(geriatr\w*|diabet\w*|cardiolog\w*|gastroenterolog\w*|nefrolog\w*|neurolog\w*|pneumolog\w*|urolog\w*|ortoped\w*|oncolog\w*|pediatr\w*|radiolog\w*|dermatolog\w*|infettiv\w*|ostetric\w*|ginecolog\w*|otorin\w*|rianim\w*)\b/.test(normalized);
+  const shortFollowUp = current.length <= 120 && words.length <= 8;
+  if (!shortFollowUp || hasNamedSubject) return current;
+
+  const previous = messages
+    .slice(0, -1)
+    .filter(item => item && item.role === "user" && typeof item.content === "string")
+    .slice(-4)
+    .map(item => item.content.trim().slice(0, 260))
+    .filter(Boolean);
+
+  const combined = [...previous, current];
+  const unique = combined.filter((item, index) =>
+    combined.findIndex(other => normalizeDirectoryText(other) === normalizeDirectoryText(item)) === index
+  );
+  return unique.join(" ").slice(-MAX_MESSAGE_LENGTH * 2);
 }
 
 
@@ -480,6 +503,122 @@ function extractDepartmentContacts(text) {
   }
 
   return result.sort((a, b) => a.priority - b.priority).slice(0, 5);
+}
+
+function extractCompletePhonesFromContactLine(line) {
+  const source = String(line || "");
+  const primary = [...source.matchAll(/(?:\+39[\s./-]?)?(0\d{1,3}(?:[\s./]?\d){4,7})/g)]
+    .map(match => match[1].replace(/\D/g, ""))
+    .filter(number => number.length >= 8 && number.length <= 11);
+  const phones = [...primary];
+  const base = primary[0] || "";
+  if (base.length >= 9) {
+    for (const match of source.matchAll(/\/\s*(\d{3,4})\b/g)) {
+      const suffix = match[1];
+      if (suffix.length < base.length && suffix.length >= 3) {
+        const expanded = base.slice(0, base.length - suffix.length) + suffix;
+        if (/^0\d{7,10}$/.test(expanded)) phones.push(expanded);
+      }
+    }
+  }
+  return [...new Set(phones)];
+}
+
+function isPublicDepartmentContactQuestion(question) {
+  const q = normalizeDirectoryText(question);
+  if (/\b(nome|nominativo|chi|personale|cellulare|mobile|elenco|responsabile|direttore|direttrice|primario|primaria|coordinatore|coordinatrice)\b/.test(q)) {
+    return false;
+  }
+  const asksContact = /\b(numero|numeri|telefono|telefonare|contatto|contatti|interno|interni|centralino|chiamare)\b/.test(q);
+  if (!asksContact) return false;
+  const aliases = DEPARTMENT_ALIASES.flatMap(item => [item.target, ...item.aliases]);
+  return aliases.some(alias => {
+    const term = normalizeDirectoryText(alias);
+    return term.length >= 4 && q.includes(term);
+  });
+}
+
+async function crossCheckPublicDepartmentPhones(env, question, departmentName, officialPhones, officialLocationText) {
+  if (!env.ASL5_DIRECTORY || typeof env.ASL5_DIRECTORY.get !== "function" || !officialPhones.length) return [];
+  try {
+    const stored = await env.ASL5_DIRECTORY.get("directory:v1");
+    if (!stored) return [];
+    const payload = JSON.parse(stored);
+    const records = Array.isArray(payload) ? payload : payload && Array.isArray(payload.records) ? payload.records : [];
+    const departmentTerms = normalizeDirectoryText(departmentName).split(/\s+/).filter(term => term.length >= 4);
+    const locationText = normalizeDirectoryText(question + " " + (officialLocationText || ""));
+    const requireSarzana = /\b(sarzana|san bartolomeo)\b/.test(locationText);
+    const requireLaSpezia = /\b(la spezia|sant andrea)\b/.test(locationText);
+    const pdfPhones = new Set();
+
+    for (const raw of records) {
+      const record = normalizeDirectoryRecord(raw);
+      if (!record) continue;
+      const label = normalizeDirectoryText(record.unit + " " + record.function);
+      if (!departmentTerms.some(term => label.includes(term))) continue;
+      const site = normalizeDirectoryText(record.site + " " + record.category + " " + record.address);
+      if (requireSarzana && !/\b(sarzana|san bartolomeo)\b/.test(site)) continue;
+      if (requireLaSpezia && !/\b(la spezia|sant andrea)\b/.test(site)) continue;
+      for (const value of [record.number, record.shortSP, record.shortSZ]) {
+        const converted = publicPhoneFromDirectoryValue(value);
+        if (converted) pdfPhones.add(converted);
+      }
+    }
+    return officialPhones.filter(phone => pdfPhones.has(phone));
+  } catch (error) {
+    console.warn("Public directory cross-check unavailable:", error);
+    return [];
+  }
+}
+
+async function fetchPublicDepartmentContacts(env, question) {
+  const directory = await fetchASL5Page(CONTACT_DIRECTORY_PATH);
+  if (!directory) return null;
+  const matches = extractDepartmentDirectory(directory.html, question);
+  if (!matches.length) return null;
+
+  const department = matches[0];
+  const [contact, detail] = await Promise.all([
+    fetchASL5Page("/Home/Contatto.aspx?rid=" + department.rid),
+    fetchASL5Page("/Home/SpecialitaServizi/Reparto.aspx?rid=" + department.rid)
+  ]);
+  if (!contact && !detail) return null;
+
+  const contactRows = contact ? extractDepartmentContacts(contact.text) : [];
+  const repartoRow = contactRows.find(row => row.label === "Reparto");
+  const officialPhones = repartoRow ? extractCompletePhonesFromContactLine(repartoRow.line) : [];
+  const locationLine = detail
+    ? (detail.text.split("\n").find(line => /\b(sarzana|la spezia|levanto)\b/i.test(line)) || "")
+    : "";
+  const pdfMatches = await crossCheckPublicDepartmentPhones(
+    env, question, department.name, officialPhones, locationLine
+  );
+  const sources = [];
+  if (contact) sources.push({
+    title: "ASL5 – " + department.name + " (recapiti ufficiali)",
+    url: contact.url,
+    domain: "www.asl5.liguria.it",
+    type: "Fonte istituzionale",
+    publisher: "ASL5 Spezzino",
+    description: repartoRow ? repartoRow.line : "Scheda recapiti consultata."
+  });
+  if (detail) sources.push({
+    title: "ASL5 – " + department.name + " (sede e reparto)",
+    url: detail.url,
+    domain: "www.asl5.liguria.it",
+    type: "Fonte istituzionale",
+    publisher: "ASL5 Spezzino",
+    description: locationLine || "Scheda del reparto consultata."
+  });
+
+  return {
+    department: department.name,
+    location: locationLine,
+    phones: officialPhones,
+    pdfMatches,
+    contactAvailable: Boolean(contact),
+    sources
+  };
 }
 
 function isVisitingHoursQuestion(question) {
@@ -1287,7 +1426,47 @@ export default {
       }).filter(Boolean).join("\n\n---\n\n").slice(0, MAX_SOURCES_LENGTH);
     }
 
-    const userQuestion = messages[messages.length - 1].content;
+    const userQuestion = buildContextualUserQuestion(messages);
+
+    if (!staffIdentity && isPublicDepartmentContactQuestion(userQuestion)) {
+      const departmentContacts = await fetchPublicDepartmentContacts(env, userQuestion);
+      if (departmentContacts) {
+        const formatPhone = value => value.replace(/^(\d{4})(\d+)/, "$1 $2");
+        const departmentLabel = departmentContacts.department || "reparto richiesto";
+        const details = [];
+        if (departmentContacts.phones.length) {
+          details.push("Recapito diretto pubblicato da ASL5 per " + departmentLabel +
+            (departmentContacts.location ? " (" + departmentContacts.location + ")" : "") +
+            ": " + departmentContacts.phones.map(formatPhone).join(" e ") + ".");
+        } else {
+          details.push("La scheda ufficiale ASL5 del reparto è stata consultata, ma in questa verifica non è stato individuato un numero diretto utilizzabile.");
+        }
+        if (departmentContacts.pdfMatches.length) {
+          details.push("Verifica incrociata: " +
+            departmentContacts.pdfMatches.map(formatPhone).join(" e ") +
+            " coincide con i recapiti convertiti dalle voci pertinenti della rubrica PDF.");
+        } else if (departmentContacts.phones.length) {
+          details.push("Il recapito è pubblicato nella scheda ufficiale ASL5; la corrispondenza con la rubrica PDF non è stata confermata per tutti i numeri.");
+        }
+        details.push("Centralino generale dei presidi ASL5: 0187 5331.");
+        return json({
+          answer: details.join("\n\n"),
+          model: "department-official-cross-check",
+          externalSourcesAvailable: false,
+          institutionalSourcesAvailable: departmentContacts.sources.length > 0,
+          visitingHoursAvailable: false,
+          leadershipInfoAvailable: false,
+          staffMode: false,
+          directoryAvailable: false,
+          directoryMatches: 0,
+          publicDirectoryAvailable: Boolean(departmentContacts.contactAvailable),
+          publicDirectoryMatches: departmentContacts.pdfMatches.length,
+          directoryCrossCheck: departmentContacts.pdfMatches.length > 0,
+          targetedNewsSearch: false,
+          sources: departmentContacts.sources
+        }, 200, origin);
+      }
+    }
 
     if (!staffIdentity && isSarzanaDiabetologyQuestion(userQuestion)) {
       const cad = await fetchSarzanaDiabetologyContacts(env);
