@@ -595,203 +595,85 @@ async function fetchVisitingInfo(question) {
 
 
 
-let accessJwksCache = { domain: "", fetchedAt: 0, keys: [] };
-
-function base64UrlEncodeBytes(bytes) {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-function base64UrlDecodeBytes(value) {
-  const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
-  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
-  const binary = atob(padded);
-  return Uint8Array.from(binary, char => char.charCodeAt(0));
-}
-
-function decodeJwtPart(value) {
-  return JSON.parse(new TextDecoder().decode(base64UrlDecodeBytes(value)));
-}
-
-function safeConstantTimeEqual(a, b) {
-  const left = new TextEncoder().encode(String(a || ""));
-  const right = new TextEncoder().encode(String(b || ""));
-  let diff = left.length ^ right.length;
-  const length = Math.max(left.length, right.length);
-  for (let i = 0; i < length; i++) diff |= (left[i] || 0) ^ (right[i] || 0);
-  return diff === 0;
-}
-
-async function getAccessJwks(teamDomain) {
-  const now = Date.now();
-  if (accessJwksCache.domain === teamDomain &&
-      accessJwksCache.keys.length &&
-      now - accessJwksCache.fetchedAt < 10 * 60 * 1000) {
-    return accessJwksCache.keys;
+function parseIPv4Address(value) {
+  const parts = String(value || "").split(".");
+  if (parts.length !== 4) return null;
+  let result = 0n;
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null;
+    const octet = Number(part);
+    if (octet < 0 || octet > 255) return null;
+    result = (result << 8n) | BigInt(octet);
   }
-  const response = await fetch("https://" + teamDomain + "/cdn-cgi/access/certs", {
-    headers: { "Accept": "application/json" },
-    cf: { cacheTtl: 300, cacheEverything: true }
-  });
-  if (!response.ok) throw new Error("Access JWKS non raggiungibile");
-  const payload = await response.json();
-  if (!payload || !Array.isArray(payload.keys)) throw new Error("Formato JWKS non valido");
-  accessJwksCache = { domain: teamDomain, fetchedAt: now, keys: payload.keys };
-  return payload.keys;
+  return { family: 4, bits: 32, value: result };
 }
 
-async function verifyCloudflareAccess(request, env, ctx) {
-  const teamDomain = String(env.ASL5_ACCESS_TEAM_DOMAIN || "")
-    .replace(/^https?:\/\//i, "").replace(/\/+$/g, "").toLowerCase();
-  const audience = String(env.ASL5_ACCESS_AUD || "").trim();
-  const allowedStaff = String(env.ASL5_STAFF_EMAILS || "")
-    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+function parseIpAddress(rawValue) {
+  let ip = String(rawValue || "").trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (!ip) return null;
+  if (!ip.includes(":")) return parseIPv4Address(ip);
 
-  const acceptIdentity = (email, subject = "") => {
-    const normalizedEmail = String(email || "").trim().toLowerCase();
-    if (allowedStaff.length && (!normalizedEmail || !allowedStaff.includes(normalizedEmail))) {
-      return { ok: false, reason: "not_allowed" };
-    }
-    return {
-      ok: true,
-      email: normalizedEmail || "rete-aziendale",
-      subject: String(subject || ""),
-      accessType: normalizedEmail ? "identity" : "ip-policy"
-    };
-  };
-
-  // Cloudflare Workers can expose the validated Access context directly.
-  if (ctx && ctx.access) {
-    try {
-      if (audience && String(ctx.access.aud || "") !== audience) {
-        return { ok: false, reason: "invalid" };
-      }
-      const identity = typeof ctx.access.getIdentity === "function"
-        ? await ctx.access.getIdentity()
-        : null;
-      return acceptIdentity(identity && identity.email, identity && identity.sub);
-    } catch (error) {
-      console.error("Cloudflare Access context error:", error);
-      return { ok: false, reason: "invalid" };
-    }
+  if (ip.includes(".")) {
+    const splitAt = ip.lastIndexOf(":");
+    const ipv4 = parseIPv4Address(ip.slice(splitAt + 1));
+    if (!ipv4) return null;
+    const high = Number((ipv4.value >> 16n) & 0xffffn).toString(16);
+    const low = Number(ipv4.value & 0xffffn).toString(16);
+    ip = ip.slice(0, splitAt + 1) + high + ":" + low;
   }
 
-  // Fallback validation for Access-protected workers.dev paths.
-  if (!teamDomain || !audience) return { ok: false, reason: "not_configured" };
-  const token = request.headers.get("Cf-Access-Jwt-Assertion") || "";
-  if (!token) return { ok: false, reason: "missing" };
+  const halves = ip.split("::");
+  if (halves.length > 2) return null;
+  const parseGroups = value => value ? value.split(":").map(group => {
+    if (!/^[0-9a-f]{1,4}$/.test(group)) return null;
+    return parseInt(group, 16);
+  }) : [];
+  const left = parseGroups(halves[0]);
+  const right = parseGroups(halves.length === 2 ? halves[1] : "");
+  if (left.includes(null) || right.includes(null)) return null;
+  const missing = 8 - left.length - right.length;
+  if ((halves.length === 1 && missing !== 0) || (halves.length === 2 && missing < 1)) return null;
+  const groups = halves.length === 2
+    ? [...left, ...Array(missing).fill(0), ...right]
+    : left;
+  if (groups.length !== 8) return null;
 
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return { ok: false, reason: "invalid" };
-    const header = decodeJwtPart(parts[0]);
-    const payload = decodeJwtPart(parts[1]);
-    if (header.alg !== "RS256" || !header.kid) return { ok: false, reason: "invalid" };
-
-    const now = Math.floor(Date.now() / 1000);
-    const issuer = "https://" + teamDomain;
-    const tokenAudiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-    if (payload.iss !== issuer ||
-        !tokenAudiences.includes(audience) ||
-        !Number.isFinite(payload.exp) || payload.exp <= now ||
-        (payload.nbf && payload.nbf > now + 60)) {
-      return { ok: false, reason: "invalid" };
-    }
-
-    const keys = await getAccessJwks(teamDomain);
-    const jwk = keys.find(key => key.kid === header.kid && key.kty === "RSA");
-    if (!jwk) return { ok: false, reason: "invalid" };
-    const cryptoKey = await crypto.subtle.importKey(
-      "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
-    );
-    const signedContent = new TextEncoder().encode(parts[0] + "." + parts[1]);
-    const valid = await crypto.subtle.verify(
-      { name: "RSASSA-PKCS1-v1_5" }, cryptoKey, base64UrlDecodeBytes(parts[2]), signedContent
-    );
-    if (!valid) return { ok: false, reason: "invalid" };
-
-    return acceptIdentity(payload.email, payload.sub);
-  } catch (error) {
-    console.error("Cloudflare Access verification error:", error);
-    return { ok: false, reason: "invalid" };
+  let result = 0n;
+  for (const group of groups) result = (result << 16n) | BigInt(group);
+  if ((result >> 32n) === 0xffffn) {
+    return { family: 4, bits: 32, value: result & 0xffffffffn };
   }
-}
-async function signStaffSession(email, env) {
-  const secret = String(env.ASL5_DIRECTORY_SIGNING_KEY || "");
-  if (secret.length < 32) throw new Error("Chiave di firma sessione non configurata");
-  const now = Math.floor(Date.now() / 1000);
-  const header = base64UrlEncodeBytes(new TextEncoder().encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
-  const payload = base64UrlEncodeBytes(new TextEncoder().encode(JSON.stringify({
-    iss: "assistente-asl5-ai",
-    sub: "asl5-staff",
-    email,
-    scope: "directory:read",
-    iat: now,
-    exp: now + 8 * 60 * 60
-  })));
-  const content = header + "." + payload;
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
-  );
-  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(content));
-  return content + "." + base64UrlEncodeBytes(new Uint8Array(signature));
+  return { family: 6, bits: 128, value: result };
 }
 
-async function verifyStaffSession(request, env) {
-  const secret = String(env.ASL5_DIRECTORY_SIGNING_KEY || "");
-  if (secret.length < 32) return null;
-  const authorization = request.headers.get("Authorization") || "";
-  const token = authorization.replace(/^Bearer\s+/i, "").trim();
-  if (!token || token.length > 3000) return null;
-
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return null;
-    const header = decodeJwtPart(parts[0]);
-    const payload = decodeJwtPart(parts[1]);
-    if (header.alg !== "HS256" ||
-        payload.iss !== "assistente-asl5-ai" ||
-        payload.sub !== "asl5-staff" ||
-        payload.scope !== "directory:read" ||
-        !payload.email ||
-        !Number.isFinite(payload.exp) ||
-        payload.exp <= Math.floor(Date.now() / 1000)) return null;
-
-    const key = await crypto.subtle.importKey(
-      "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]
-    );
-    const valid = await crypto.subtle.verify(
-      "HMAC",
-      key,
-      base64UrlDecodeBytes(parts[2]),
-      new TextEncoder().encode(parts[0] + "." + parts[1])
-    );
-    return valid ? { email: String(payload.email).toLowerCase(), exp: payload.exp } : null;
-  } catch {
-    return null;
-  }
+function ipMatchesCidr(ipAddress, cidrText) {
+  const parts = String(cidrText || "").trim().split("/");
+  if (parts.length > 2) return false;
+  const ip = parseIpAddress(ipAddress);
+  const network = parseIpAddress(parts[0]);
+  if (!ip || !network || ip.family !== network.family) return false;
+  const prefix = parts.length === 2 ? Number(parts[1]) : ip.bits;
+  if (!Number.isInteger(prefix) || prefix < 0 || prefix > ip.bits) return false;
+  const mask = prefix === 0 ? 0n : ((1n << BigInt(prefix)) - 1n) << BigInt(ip.bits - prefix);
+  return (ip.value & mask) === (network.value & mask);
 }
 
-function htmlPage(message, script = "") {
-  const safeMessage = String(message || "").replace(/[&<>"]/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"
-  }[char]));
-  return new Response(
-    "<!doctype html><html lang=\"it\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
-    "<title>Accesso area interna ASL5</title><body style=\"font:16px system-ui;padding:32px;max-width:620px;margin:10vh auto;color:#173537\">" +
-    "<h2>Area interna Assistente ASL5</h2><p>" + safeMessage + "</p>" + script + "</body></html>",
-    {
-      status: 200,
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff",
-        "Referrer-Policy": "no-referrer",
-        "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
-      }
-    }
-  );
+function isIpInCidrs(ipAddress, cidrList) {
+  return String(cidrList || "")
+    .split(/[,\s;]+/)
+    .map(value => value.trim())
+    .filter(Boolean)
+    .some(cidr => ipMatchesCidr(ipAddress, cidr));
+}
+
+function verifyInternalNetwork(request, env) {
+  const configuredCidrs = String(env.ASL5_INTERNAL_IP_CIDRS || "").trim();
+  if (!configuredCidrs) return { ok: false, reason: "not_configured" };
+  const ipAddress = request.headers.get("CF-Connecting-IP") || "";
+  if (!ipAddress) return { ok: false, reason: "missing_ip" };
+  return isIpInCidrs(ipAddress, configuredCidrs)
+    ? { ok: true, email: "rete-aziendale", ip: ipAddress }
+    : { ok: false, reason: "not_allowed", ip: ipAddress };
 }
 
 function cleanDirectoryField(value, maxLength = 180) {
@@ -903,10 +785,9 @@ function formatDirectoryContext(result) {
 }
 
 async function importInternalDirectory(request, env, origin, identity) {
-  const admins = String(env.ASL5_DIRECTORY_ADMIN_EMAILS || "")
-    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
-  if (admins.length && (!identity.email || !admins.includes(identity.email))) {
-    return json({ error: "Non sei autorizzato a importare la rubrica." }, 403, origin);
+  const adminCidrs = String(env.ASL5_DIRECTORY_ADMIN_IP_CIDRS || "").trim();
+  if (adminCidrs && !isIpInCidrs(identity.ip, adminCidrs)) {
+    return json({ error: "Questo IP può consultare la rubrica ma non modificarla." }, 403, origin);
   }
   if (!env.ASL5_DIRECTORY || typeof env.ASL5_DIRECTORY.put !== "function") {
     return json({ error: "Archivio rubrica non configurato: crea un namespace KV e aggiungi il binding ASL5_DIRECTORY." }, 503, origin);
@@ -1064,7 +945,7 @@ REGOLE OBBLIGATORIE:
 21a. Per la mammografia, distingui il programma di screening su invito dal percorso con prescrizione medica: usa le schede ASL5 pertinenti. La pagina dello screening riporta il call center organizzativo per chiarimenti sugli inviti; la pagina “Tempi d’attesa” riporta i canali generali per prenotare le prestazioni con ricetta. Non presentare il numero del call center screening come canale per prenotare una mammografia prescritta.
 
 8f. CONTESTO ORGANIZZATIVO STORICO: quando viene fornito il funzionigramma, usalo solo per spiegare la struttura e le afferenze organizzative. Il documento è aggiornato a febbraio 2025: cita questa data nella risposta quando lo utilizzi, non presentarlo come assetto sicuramente attuale e non ricavare da esso i titolari odierni degli incarichi. Per i titolari attuali usa le verifiche istituzionali aggiornate.
-8g. DATI RISERVATI DELLA RUBRICA: i dati della rubrica interna possono comparire soltanto nelle richieste /staff/chat protette da Cloudflare Access e autorizzate per IP di rete. Usali esclusivamente per rispondere alla domanda specifica, citando la funzione o l’unità operativa pertinente. Non inventare interni, numeri brevi, cellulari, nominativi o recapiti. Non riprodurre elenchi estesi né divulgare dati della rubrica nella chat pubblica. Se non trovi una voce pertinente, chiedi il nome del reparto/ufficio o dichiara che il dato non è disponibile.
+8g. DATI RISERVATI DELLA RUBRICA: i dati della rubrica interna possono comparire soltanto nelle richieste /staff/chat il cui IP di origine rientra nell'allowlist privata configurata nel Worker. Usali esclusivamente per rispondere alla domanda specifica, citando la funzione o l’unità operativa pertinente. Non inventare interni, numeri brevi, cellulari, nominativi o recapiti. Non riprodurre elenchi estesi né divulgare dati della rubrica nella chat pubblica. Se non trovi una voce pertinente, chiedi il nome del reparto/ufficio o dichiara che il dato non è disponibile.
 Stile: chiaro, pratico, cordiale e sintetico. Usa elenchi solo quando aiutano davvero.`;
 
 export default {
@@ -1094,6 +975,10 @@ export default {
     // Le rotte /staff/* sono protette da Cloudflare Access con allowlist IP:
     // il personale sulla rete autorizzata passa senza schermata di login.
     const staffPath = url.pathname.startsWith("/staff/");
+    const staffIdentity = staffPath ? verifyInternalNetwork(request, env) : null;
+    if (staffPath && !staffIdentity.ok) {
+      return json({ error: "La rubrica interna è disponibile solo dalla rete aziendale autorizzata." }, 403, origin || "https://luca3193.github.io");
+    }
     if (origin && !ALLOWED_ORIGINS.has(origin)) {
       return new Response("Origine non autorizzata", { status: 403 });
     }
@@ -1102,14 +987,10 @@ export default {
     }
 
     if (staffPath && url.pathname === "/staff/directory/upload" && request.method === "GET") {
-      const staffIdentity = await verifyCloudflareAccess(request, env, ctx);
-      if (!staffIdentity.ok) return json({ error: "Accesso dalla rete interna autorizzata richiesto." }, 401, origin || "https://luca3193.github.io");
       return directoryUploadPage();
     }
 
     if (staffPath && url.pathname === "/staff/directory/status" && request.method === "GET") {
-      const staffIdentity = await verifyCloudflareAccess(request, env, ctx);
-      if (!staffIdentity.ok) return json({ error: "Accesso dalla rete interna autorizzata richiesto." }, 401, origin || "https://luca3193.github.io");
       if (!env.ASL5_DIRECTORY || typeof env.ASL5_DIRECTORY.get !== "function") {
         return json({ configured: false, count: 0 }, 200, origin || "https://luca3193.github.io");
       }
@@ -1128,22 +1009,14 @@ export default {
     }
 
     if (staffPath && url.pathname === "/staff/directory/import" && request.method === "POST") {
-      const staffIdentity = await verifyCloudflareAccess(request, env, ctx);
-      if (!staffIdentity.ok) return json({ error: "Accesso dalla rete interna autorizzata richiesto." }, 401, origin || "https://luca3193.github.io");
       return await importInternalDirectory(request, env, origin || "https://luca3193.github.io", staffIdentity);
     }
 
     if (staffPath && url.pathname === "/staff/directory/pdf" && request.method === "PUT") {
-      const staffIdentity = await verifyCloudflareAccess(request, env, ctx);
-      if (!staffIdentity.ok) return json({ error: "Accesso dalla rete interna autorizzata richiesto." }, 401, origin || "https://luca3193.github.io");
       return await uploadInternalDirectoryPdf(request, env, origin || "https://luca3193.github.io", staffIdentity);
     }
 
     const isStaffChat = url.pathname === "/staff/chat" && request.method === "POST";
-    const staffIdentity = isStaffChat ? await verifyCloudflareAccess(request, env, ctx) : null;
-    if (isStaffChat && !staffIdentity.ok) {
-      return json({ error: "Questa consultazione è disponibile solo dalla rete interna autorizzata." }, 401, origin || "https://luca3193.github.io");
-    }
     if (!isStaffChat && !(url.pathname === "/chat" && request.method === "POST")) {
       return json({ error: "Endpoint non trovato" }, 404, origin || "https://luca3193.github.io");
     }
@@ -1254,8 +1127,7 @@ export default {
           (sources || "Nessuna scheda locale pertinente disponibile.") +
           organizationContext +
           (staffIdentity
-            ? "\n\nSESSIONE PERSONALE AUTENTICATA: " + staffIdentity.email +
-              ". I dati della rubrica che seguono sono riservati: rispondi solo alla domanda specifica, non produrre elenchi generali."
+            ? "\n\nACCESSO DALLA RETE AZIENDALE AUTORIZZATA. I dati della rubrica che seguono sono riservati: rispondi solo alla domanda specifica, non produrre elenchi generali."
             : "") +
           directoryContext +
           (visitingInfo
