@@ -950,9 +950,11 @@ syncStaffButton();
 // Il nuovo service worker esegue skipWaiting e controllerchange provoca il reload.
 let appServiceWorkerRegistration = null;
 let appUpdateInProgress = false;
+let appControllerChangedSinceLoad = false;
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
+    appControllerChangedSinceLoad = true;
     if (appUpdateInProgress) location.reload();
   });
   window.addEventListener('load', async () => {
@@ -972,6 +974,12 @@ updateAppButton.addEventListener('click', async () => {
   }
   if (!('serviceWorker' in navigator)) {
     showToast('Aggiorno la pagina…');
+    location.reload();
+    return;
+  }
+
+  if (appControllerChangedSinceLoad) {
+    showToast('Aggiornamento già scaricato · ricarico l’app');
     location.reload();
     return;
   }
