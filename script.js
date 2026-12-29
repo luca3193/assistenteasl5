@@ -656,7 +656,7 @@ async function sendQuestion(question) {
   addUserMessage(text);
   questionInput.value = '';
   conversationHistory.push({ role: 'user', content: text });
-  assistantStatus.textContent = 'Sto consultando le pagine ASL5 e le fonti pubbliche…';
+  assistantStatus.textContent = 'Sto cercando nelle informazioni disponibili…';
   sendButton.disabled = true;
   micButton.disabled = true;
 
@@ -767,7 +767,7 @@ if (SpeechRecognition) {
 
 // Stato di connessione: la guida locale continua a funzionare anche offline.
 function updateConnectionStatus() {
-  assistantStatus.textContent = navigator.onLine ? 'Guida locale disponibile · fonti online' : 'Modalità offline · i link potrebbero non aprirsi';
+  assistantStatus.textContent = navigator.onLine ? 'Pronto ad aiutarti' : 'Offline · alcune funzioni non disponibili';
 }
 window.addEventListener('online', updateConnectionStatus);
 window.addEventListener('offline', updateConnectionStatus);
