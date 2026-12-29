@@ -1,4 +1,4 @@
-# Assistente ASL5 2.12.8
+# Assistente ASL5 2.12.9
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -10,7 +10,8 @@ Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e J
 - Le richieste su professionisti, specialità, prestazioni e prezzi della Libera Professione vengono inoltrate al motore AI e al tariffario ufficiale; la scheda locale resta dedicata ai recapiti generali.
 - Consultazione di feed RSS pubblici (Google News e Il Secolo XIX – La Spezia) senza API key e senza crediti AI Gateway; i link alle notizie utilizzate vengono mostrati nella risposta.
 - Priorità alle fonti istituzionali per procedure e indicazioni operative; testate giornalistiche come fonti secondarie per notizie e contesto.
-- Contesto organizzativo ricavato dal Piano Organizzativo Aziendale ASL5 (aggiornamento febbraio 2025), passato al modello solo per domande sull'organigramma e sulle afferenze; non crea una schermata o un elenco consultabile.\n- Dettatura vocale progressiva in italiano: visualizza il testo mentre parli, consente di interrompere e riprendere l'ascolto, aggiunge la voce al testo già scritto e lascia manuale l'invio della domanda. La compatibilità dipende dal browser. Copia e condivisione dell'intera conversazione restano disponibili.
+- Contesto organizzativo ricavato dal Piano Organizzativo Aziendale ASL5 (aggiornamento febbraio 2025), passato al modello solo per domande sull'organigramma e sulle afferenze; non crea una schermata o un elenco consultabile.
+- Dettatura vocale progressiva in italiano: visualizza il testo mentre parli, consente di interrompere e riprendere l'ascolto, aggiunge la voce al testo già scritto e lascia manuale l'invio della domanda. La compatibilità dipende dal browser. Copia e condivisione dell'intera conversazione restano disponibili.
 - Scheda e risposta deterministica per la Libera Professione intramoenia: numero dedicato 0187 604888, orari, e-mail e sportelli ASL5.
 - Installazione come PWA e cache offline dell'interfaccia.
 - Pulsante nell’app installata per controllare gli aggiornamenti del service worker e applicarli senza disinstallare/reinstallare la PWA.
