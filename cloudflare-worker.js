@@ -1041,8 +1041,7 @@ const CLINICAL_SERVICE_INTENTS = [
     aliases: [
       "sifilide", "sifilide primaria", "sifilide secondaria", "sifilide latente",
       "lue", "treponema pallidum", "gonorrea", "clamidia", "chlamydia",
-      "herpes genitale", "hiv", "hpv", "condilomi", "epatite", "epatite b",
-      "epatite c", "toxoplasmosi", "infezione sessualmente trasmessa",
+      "herpes genitale", "hpv", "condilomi", "infezione sessualmente trasmessa",
       "infezioni sessualmente trasmesse", "malattia sessualmente trasmessa",
       "malattie sessualmente trasmesse", "ist"
     ],
@@ -1053,6 +1052,17 @@ const CLINICAL_SERVICE_INTENTS = [
       { key: "laboratory", title: "ASL5 – Laboratorio Analisi Sant’Andrea", path: "/Home/SpecialitaServizi/Reparto.aspx?rid=34" },
       { key: "laboratoryProfile", title: "ASL5 – Laboratorio Analisi, microbiologia e sierologia", path: "/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=1&rid=34" },
       { key: "collectionCenters", title: "ASL5 – Centri prelievo", path: "/PerilCittadino/Serviziterritoriali/CurePrimarieeAttivit%C3%A0Distrettuali/CentriPrelievo.aspx" }
+    ]
+  },
+  {
+    id: "infectious",
+    label: "infezione infettiva cronica",
+    aliases: ["hiv", "infezione da hiv", "epatite", "epatite b", "epatite c", "epatite virale"],
+    pages: [
+      { key: "infectious", title: "ASL5 – Malattie Infettive", path: "/Home/SpecialitaServizi/Reparto.aspx?rid=36" },
+      { key: "infectiousOutpatient", title: "ASL5 – Malattie Infettive, ambulatori e patologie infettive", path: "/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=36" },
+      { key: "infectiousContacts", title: "ASL5 – Contatti Malattie Infettive", path: "/Home/Contatto.aspx?rid=36" },
+      { key: "laboratoryProfile", title: "ASL5 – Laboratorio Analisi, microbiologia e sierologia", path: "/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=1&rid=34" }
     ]
   },
   {
@@ -1191,6 +1201,19 @@ async function fetchClinicalServiceRoute(intent) {
       answer += " Per gli esami ematochimici, ASL5 richiede l'impegnativa con gli esami indicati dal MMG o pediatra e pubblica i canali CUP e i centri prelievo territoriali.";
     }
     answer += "\n\nQueste informazioni orientano verso i servizi, ma non stabiliscono quale test serva nel singolo caso né sostituiscono una valutazione medica.\n\nVuoi che ti indichi i recapiti o i passaggi di prenotazione pubblicati da ASL5?";
+  } else if (intent.id === "infectious") {
+    const outpatient = pageText("infectiousOutpatient");
+    const mentionsHepatitis = /epatiti/i.test(outpatient);
+    const mentionsHiv = /infezione da HIV/i.test(outpatient);
+    const secretaryPhones = extractLabelledPhone(pageText("infectiousContacts"), "Segreteria");
+    answer = "Per l'orientamento sulle patologie infettive croniche, ASL5 indica l'ambulatorio di Malattie Infettive dell'Ospedale San Bartolomeo di Sarzana.";
+    if (mentionsHepatitis) answer += " La scheda ambulatoriale menziona le epatiti e le relative complicanze.";
+    if (mentionsHiv) answer += " La stessa pagina include l'infezione da HIV tra le attività ambulatoriali.";
+    if (secretaryPhones) answer += "\n\nSegreteria Malattie Infettive: " + secretaryPhones.replace(/(\d{4})(\d+)/g, "$1 $2") + ".";
+    if (sourcesHaveKey("laboratoryProfile")) {
+      answer += "\n\nIl Laboratorio Analisi ASL5 descrive attività microbiologiche e sierologiche, ma la pagina consultata non associa un esame specifico alla singola condizione. Gli eventuali esami e controlli devono essere indicati dal medico.";
+    }
+    answer += "\n\nPer le visite infettivologiche programmate di utenti esterni, la pagina ASL5 indica la prenotazione diretta presso la segreteria della struttura. Vuoi che ti indichi i recapiti o i passaggi di prenotazione pubblicati da ASL5?";
   } else if (intent.id === "urethritis") {
     const outpatient = pageText("urologyOutpatient");
     const hasUrethralSwab = /Tamponi Uretrali/i.test(outpatient);
