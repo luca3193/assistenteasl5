@@ -227,7 +227,7 @@ function buildContextualUserQuestion(messages) {
   const current = String(messages[messages.length - 1]?.content || "").trim();
   const normalized = normalizeDirectoryText(current);
   const words = normalized.split(/\s+/).filter(Boolean);
-  const hasNamedSubject = /\b(geriatr\w*|diabet\w*|cardiolog\w*|gastroenterolog\w*|nefrolog\w*|neurolog\w*|pneumolog\w*|urolog\w*|ortoped\w*|oncolog\w*|pediatr\w*|radiolog\w*|dermatolog\w*|infettiv\w*|ostetric\w*|ginecolog\w*|otorin\w*|rianim\w*)\b/.test(normalized);
+  const hasNamedSubject = /\b(geriatr\w*|diabet\w*|cardiolog\w*|gastroenterolog\w*|nefrolog\w*|neurolog\w*|pneumolog\w*|urolog\w*|ortoped\w*|oncolog\w*|pediatr\w*|radiolog\w*|dermatolog\w*|infettiv\w*|ostetric\w*|ginecolog\w*|otorin\w*|rianim\w*|casa (?:della|di) comunita|medico di medicina generale|\bmmg\b|\bpua\b)\b/.test(normalized);
   const shortFollowUp = current.length <= 120 && words.length <= 8;
   if (!shortFollowUp || hasNamedSubject) return current;
 
@@ -956,6 +956,41 @@ async function searchPublicDirectory(env, question) {
 }
 
 
+function isLuniCommunityHouseQuestion(question) {
+  const q = normalizeDirectoryText(question);
+  const namesFacility = /\b(casa della comunita|casa di comunita|casa comunita|cdc)\b/.test(q);
+  const namesLuni = /\b(luni|ortonovo|madonnina)\b/.test(q);
+  const asksContact = /\b(numero|numeri|telefono|telefonare|contatto|contatti|recapito|chiamare)\b/.test(q);
+  return namesFacility && namesLuni && asksContact;
+}
+
+async function fetchLuniCommunityHouseContacts() {
+  const facilityPath = "/PerilCittadino/CasedellaComunit%C3%A0/CasedellaComunit%C3%A0D19/Luni-ViadellaMadonnina.aspx";
+  const generalPath = "/PerilCittadino/CasedellaComunit%C3%A0.aspx";
+  const [facility, general] = await Promise.all([
+    fetchASL5Page(facilityPath),
+    fetchASL5Page(generalPath)
+  ]);
+  const sources = [];
+  if (facility) sources.push({
+    title: "ASL5 – Casa della Comunità Spoke di Luni",
+    url: facility.url,
+    domain: "www.asl5.liguria.it",
+    type: "Fonte istituzionale",
+    publisher: "ASL5 Spezzino",
+    description: "Via della Madonnina 101, Luni. Scheda della sede e dei servizi: non riporta un numero telefonico diretto."
+  });
+  if (general) sources.push({
+    title: "ASL5 – Case della Comunità",
+    url: general.url,
+    domain: "www.asl5.liguria.it",
+    type: "Fonte istituzionale",
+    publisher: "ASL5 Spezzino",
+    description: "Pagina generale delle Case della Comunità; reca il numero generale aziendale 0187 5331 nel riquadro Sede."
+  });
+  return { facilityAvailable: Boolean(facility), generalAvailable: Boolean(general), sources };
+}
+
 function isSarzanaDiabetologyQuestion(question) {
   const q = normalizeDirectoryText(question);
   const asksDiabetes = /\b(diabet\w*|antidiabet\w*|cad|centro antidiabetico)\b/.test(q);
@@ -1427,6 +1462,28 @@ export default {
     }
 
     const userQuestion = buildContextualUserQuestion(messages);
+
+    if (!staffIdentity && isLuniCommunityHouseQuestion(userQuestion)) {
+      const facility = await fetchLuniCommunityHouseContacts();
+      const answer = "Per la Casa della Comunità Spoke di Luni, in Via della Madonnina 101, la scheda ufficiale ASL5 non pubblica un numero telefonico diretto della struttura.\n\n" +
+        "Il sito ASL5 riporta il recapito generale aziendale 0187 5331: puoi chiamare e chiedere della Casa della Comunità di Luni o del PUA.\n\n" +
+        "La scheda indica apertura dal lunedì al sabato, dalle 08:00 alle 20:00.";
+      return json({
+        answer,
+        model: "luni-community-house-official-contact",
+        externalSourcesAvailable: false,
+        institutionalSourcesAvailable: facility.sources.length > 0,
+        visitingHoursAvailable: false,
+        leadershipInfoAvailable: false,
+        staffMode: false,
+        directoryAvailable: false,
+        directoryMatches: 0,
+        publicDirectoryAvailable: false,
+        publicDirectoryMatches: 0,
+        targetedNewsSearch: false,
+        sources: facility.sources
+      }, 200, origin);
+    }
 
     if (!staffIdentity && isPublicDepartmentContactQuestion(userQuestion)) {
       const departmentContacts = await fetchPublicDepartmentContacts(env, userQuestion);
