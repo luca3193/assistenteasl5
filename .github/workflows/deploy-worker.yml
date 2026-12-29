@@ -9,10 +9,12 @@ on:
       - "wrangler.toml"
       - ".github/workflows/deploy-worker.yml"
       - "scripts/**"
+  schedule:
+    - cron: "15 5 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   deploy:
@@ -42,14 +44,32 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Extract official ASL5 intramoenia tariffario
+      - name: Extract latest official ASL5 intramoenia tariffario
+        id: tariffario
         if: steps.credentials.outputs.configured == 'true'
         run: |
           python -m pip install --disable-pip-version-check pdfplumber==0.11.9
-          python scripts/build_libera_professione_data.py --output libera-professione-data.js
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python scripts/build_libera_professione_data.py --output libera-professione-data.js --version-file .github/libera-professione-version.json --only-if-newer --github-output "$GITHUB_OUTPUT"
+          else
+            python scripts/build_libera_professione_data.py --output libera-professione-data.js --version-file .github/libera-professione-version.json --github-output "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save updated tariffario version
+        if: steps.credentials.outputs.configured == 'true' && steps.tariffario.outputs.updated == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/libera-professione-version.json
+          if git diff --cached --quiet; then
+            echo "Versione già registrata."
+          else
+            git commit -m "chore(data): record latest ASL5 intramoenia tariffario"
+            git push
+          fi
 
       - name: Deploy Worker
-        if: steps.credentials.outputs.configured == 'true'
+        if: steps.credentials.outputs.configured == 'true' && (github.event_name != 'schedule' || steps.tariffario.outputs.updated == 'true')
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
