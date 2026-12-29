@@ -269,20 +269,23 @@ function resolveConversationContext(messages) {
 
   const currentLocations = findContextTerms(current, ASL5_CONTEXT_LOCALITIES);
   const previousLocations = findContextTerms(previousUserText, ASL5_CONTEXT_LOCALITIES);
-  const locationChanged = currentLocations.length > 0 &&
-    previousLocations.length > 0 &&
-    !currentLocations.some(location => previousLocations.includes(location));
-
   const currentSubjects = findContextTerms(current, ASL5_CONTEXT_SUBJECTS);
   const previousSubjects = findContextTerms(previousUserText, ASL5_CONTEXT_SUBJECTS);
+  const locationOnlyClarification = assistantAskedClarification &&
+    currentLocations.length > 0 &&
+    !currentSubjects.length &&
+    words.length <= 3 &&
+    !/\b(asl5|asl 5|distretto|sede|sportello|pua|anagrafe|cup)\b/.test(normalized);
+  const locationChanged = currentLocations.length > 0 &&
+    previousLocations.length > 0 &&
+    !currentLocations.some(location => previousLocations.includes(location)) &&
+    !locationOnlyClarification;
   const subjectChanged = currentSubjects.length > 0 &&
     previousSubjects.length > 0 &&
     !currentSubjects.some(subject => previousSubjects.includes(subject));
 
   const shortFollowUp = current.length <= 120 && words.length <= 8;
   const genericFollowUp = /^(?:(?:e|ma|e allora)\s+)?(?:hai|avete|mi dai|mi dici|mi puoi|numero|telefono|contatto|recapito|orari?|quando|dove|quale|quali|reparto|ambulatorio|la sede|per la sede|indirizzo|apertura|e il numero|e il telefono)\b/.test(normalized);
-  const locationOnlyClarification = assistantAskedClarification &&
-    currentLocations.length > 0 && !currentSubjects.length && words.length <= 3;
 
   const keepContext = !explicitNewTopic &&
     shortFollowUp &&
