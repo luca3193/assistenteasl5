@@ -9,7 +9,8 @@
  */
 
 const ALLOWED_ORIGINS = new Set([
-  "https://luca3193.github.io"
+  "https://luca3193.github.io",
+  "https://assistente-asl5-ai.lucameo3193.workers.dev"
 ]);
 
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
@@ -640,12 +641,44 @@ async function getAccessJwks(teamDomain) {
   return payload.keys;
 }
 
-async function verifyCloudflareAccess(request, env) {
+async function verifyCloudflareAccess(request, env, ctx) {
   const teamDomain = String(env.ASL5_ACCESS_TEAM_DOMAIN || "")
     .replace(/^https?:\/\//i, "").replace(/\/+$/g, "").toLowerCase();
   const audience = String(env.ASL5_ACCESS_AUD || "").trim();
-  if (!teamDomain || !audience) return { ok: false, reason: "not_configured" };
+  const allowedStaff = String(env.ASL5_STAFF_EMAILS || "")
+    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
 
+  const acceptIdentity = (email, subject = "") => {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (allowedStaff.length && (!normalizedEmail || !allowedStaff.includes(normalizedEmail))) {
+      return { ok: false, reason: "not_allowed" };
+    }
+    return {
+      ok: true,
+      email: normalizedEmail || "rete-aziendale",
+      subject: String(subject || ""),
+      accessType: normalizedEmail ? "identity" : "ip-policy"
+    };
+  };
+
+  // Cloudflare Workers can expose the validated Access context directly.
+  if (ctx && ctx.access) {
+    try {
+      if (audience && String(ctx.access.aud || "") !== audience) {
+        return { ok: false, reason: "invalid" };
+      }
+      const identity = typeof ctx.access.getIdentity === "function"
+        ? await ctx.access.getIdentity()
+        : null;
+      return acceptIdentity(identity && identity.email, identity && identity.sub);
+    } catch (error) {
+      console.error("Cloudflare Access context error:", error);
+      return { ok: false, reason: "invalid" };
+    }
+  }
+
+  // Fallback validation for Access-protected workers.dev paths.
+  if (!teamDomain || !audience) return { ok: false, reason: "not_configured" };
   const token = request.headers.get("Cf-Access-Jwt-Assertion") || "";
   if (!token) return { ok: false, reason: "missing" };
 
@@ -662,8 +695,7 @@ async function verifyCloudflareAccess(request, env) {
     if (payload.iss !== issuer ||
         !tokenAudiences.includes(audience) ||
         !Number.isFinite(payload.exp) || payload.exp <= now ||
-        (payload.nbf && payload.nbf > now + 60) ||
-        !payload.email) {
+        (payload.nbf && payload.nbf > now + 60)) {
       return { ok: false, reason: "invalid" };
     }
 
@@ -674,25 +706,17 @@ async function verifyCloudflareAccess(request, env) {
       "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
     );
     const signedContent = new TextEncoder().encode(parts[0] + "." + parts[1]);
-    const signature = base64UrlDecodeBytes(parts[2]);
     const valid = await crypto.subtle.verify(
-      { name: "RSASSA-PKCS1-v1_5" }, cryptoKey, signature, signedContent
+      { name: "RSASSA-PKCS1-v1_5" }, cryptoKey, base64UrlDecodeBytes(parts[2]), signedContent
     );
     if (!valid) return { ok: false, reason: "invalid" };
 
-    const email = String(payload.email).trim().toLowerCase();
-    const allowedStaff = String(env.ASL5_STAFF_EMAILS || "")
-      .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
-    if (allowedStaff.length && !allowedStaff.includes(email)) {
-      return { ok: false, reason: "not_allowed" };
-    }
-    return { ok: true, email, subject: String(payload.sub || "") };
+    return acceptIdentity(payload.email, payload.sub);
   } catch (error) {
     console.error("Cloudflare Access verification error:", error);
     return { ok: false, reason: "invalid" };
   }
 }
-
 async function signStaffSession(email, env) {
   const secret = String(env.ASL5_DIRECTORY_SIGNING_KEY || "");
   if (secret.length < 32) throw new Error("Chiave di firma sessione non configurata");
@@ -803,7 +827,10 @@ async function searchInternalDirectory(env, question) {
     return { configured: false, updatedAt: "", records: [] };
   }
   try {
-    const stored = await env.ASL5_DIRECTORY.get("directory:v1");
+    const storedObject = await env.ASL5_DIRECTORY.get("directory.json");
+    if (!storedObject) return { configured: true, updatedAt: "", records: [] };
+    const stored = typeof storedObject === "string" ? storedObject :
+      (typeof storedObject.text === "function" ? await storedObject.text() : "");
     if (!stored) return { configured: true, updatedAt: "", records: [] };
     const payload = JSON.parse(stored);
     const allRecords = Array.isArray(payload) ? payload : payload.records;
@@ -878,7 +905,7 @@ function formatDirectoryContext(result) {
 async function importInternalDirectory(request, env, origin, identity) {
   const admins = String(env.ASL5_DIRECTORY_ADMIN_EMAILS || "")
     .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
-  if (!admins.length || !admins.includes(identity.email)) {
+  if (admins.length && (!identity.email || !admins.includes(identity.email))) {
     return json({ error: "Non sei autorizzato a importare la rubrica." }, 403, origin);
   }
   if (!env.ASL5_DIRECTORY || typeof env.ASL5_DIRECTORY.put !== "function") {
@@ -905,8 +932,85 @@ async function importInternalDirectory(request, env, origin, identity) {
     source: cleanDirectoryField((body && body.source) || "Rubrica interna ASL5", 160),
     records
   };
-  await env.ASL5_DIRECTORY.put("directory:v1", JSON.stringify(payload));
+  await env.ASL5_DIRECTORY.put("directory.json", JSON.stringify(payload), {
+    httpMetadata: { contentType: "application/json; charset=utf-8" },
+    customMetadata: { updatedAt: payload.updatedAt, source: payload.source }
+  });
   return json({ success: true, imported: records.length, updatedAt: payload.updatedAt }, 200, origin);
+}
+
+async function uploadInternalDirectoryPdf(request, env, origin, identity) {
+  if (!env.ASL5_DIRECTORY || typeof env.ASL5_DIRECTORY.put !== "function") {
+    return json({ error: "Archivio privato non configurato." }, 503, origin);
+  }
+  const contentType = request.headers.get("Content-Type") || "";
+  if (!contentType.toLowerCase().includes("application/pdf")) {
+    return json({ error: "Invia il documento in formato PDF." }, 415, origin);
+  }
+  const bytes = await request.arrayBuffer();
+  if (!bytes.byteLength || bytes.byteLength > 20 * 1024 * 1024) {
+    return json({ error: "Il PDF è vuoto o supera il limite di 20 MB." }, 413, origin);
+  }
+  await env.ASL5_DIRECTORY.put("directory-source.pdf", bytes, {
+    httpMetadata: { contentType: "application/pdf" },
+    customMetadata: {
+      uploadedAt: new Date().toISOString(),
+      uploadedBy: cleanDirectoryField(identity.email || "rete-aziendale", 120)
+    }
+  });
+  return json({ success: true, bytes: bytes.byteLength }, 200, origin);
+}
+
+function directoryUploadPage() {
+  const html = `<!doctype html><html lang="it"><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Importa rubrica interna ASL5</title>
+  <body style="font:16px system-ui;max-width:680px;margin:6vh auto;padding:24px;color:#173537;background:#f5f8f6">
+  <main style="background:white;border:1px solid #dfe9e5;border-radius:16px;padding:24px">
+  <h1 style="font-size:22px">Importa la rubrica interna</h1>
+  <p>Questa pagina carica il PDF originale e l'indice strutturato nell'archivio privato Cloudflare. Non salva i file su GitHub.</p>
+  <form id="uploadForm">
+  <p><label><strong>Indice JSON</strong><br><input id="jsonFile" type="file" accept=".json,application/json" required></label></p>
+  <p><label><strong>PDF originale (facoltativo)</strong><br><input id="pdfFile" type="file" accept=".pdf,application/pdf"></label></p>
+  <button id="submitButton" type="submit" style="border:0;border-radius:9px;padding:12px 18px;background:#17484a;color:white;font-weight:700">Carica nell'archivio privato</button>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+  const form=document.getElementById('uploadForm');
+  const status=document.getElementById('status');
+  const button=document.getElementById('submitButton');
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const jsonFile=document.getElementById('jsonFile').files[0];
+    const pdfFile=document.getElementById('pdfFile').files[0];
+    if(!jsonFile){status.textContent='Seleziona il file JSON.';return;}
+    button.disabled=true;status.textContent='Importazione in corso…';
+    try{
+      if(pdfFile){
+        const pdfResponse=await fetch('/staff/directory/pdf',{method:'PUT',headers:{'Content-Type':'application/pdf'},body:pdfFile});
+        const pdfData=await pdfResponse.json();
+        if(!pdfResponse.ok)throw new Error(pdfData.error||'Errore nel caricamento del PDF.');
+      }
+      const payload=JSON.parse(await jsonFile.text());
+      const response=await fetch('/staff/directory/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||'Errore durante l’importazione dell’indice.');
+      status.textContent='Completato: '+data.imported+' voci importate. Aggiornamento: '+data.updatedAt;
+    }catch(error){status.textContent='Importazione non riuscita: '+error.message;}
+    finally{button.disabled=false;}
+  });
+  </script></body></html>`;
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    }
+  });
 }
 
 function corsHeaders(origin) {
@@ -935,7 +1039,7 @@ Aiuti gli utenti a orientarsi tra servizi, sedi, prenotazioni, CUP, ticket, esen
 modulistica, medici, pediatri, ospedali e servizi territoriali dell'ASL 5 Spezzino.
 
 REGOLE OBBLIGATORIE:
-1. Usa le FONTI LOCALI ASL5 e i RISULTATI RSS ESTERNI forniti nel contesto. Non inventare fatti o fonti.
+1. Usa le FONTI LOCALI ASL5, il contesto organizzativo e, solo nelle richieste interne autorizzate, la rubrica riservata e i RISULTATI RSS ESTERNI forniti nel contesto. Non inventare fatti o fonti.
 2. GERARCHIA: per procedure, orari, ticket, sedi, requisiti e servizi prevalgono le fonti istituzionali (ASL5, Regione Liguria, Ministero, ISS e altri enti pubblici). Le testate giornalistiche sono fonti secondarie: usale per notizie, cronaca, annunci e contesto, mai come unica autorità per istruzioni amministrative o sanitarie.
 3. Se più fonti sono in contrasto, privilegia la fonte istituzionale più specifica e recente. Segnala la discrepanza quando è rilevante e non fondere scadenze o procedure diverse.
 4. Non inventare numeri telefonici, indirizzi, orari, procedure, requisiti, costi, scadenze, reparti o disponibilità.
@@ -964,11 +1068,11 @@ REGOLE OBBLIGATORIE:
 21a. Per la mammografia, distingui il programma di screening su invito dal percorso con prescrizione medica: usa le schede ASL5 pertinenti. La pagina dello screening riporta il call center organizzativo per chiarimenti sugli inviti; la pagina “Tempi d’attesa” riporta i canali generali per prenotare le prestazioni con ricetta. Non presentare il numero del call center screening come canale per prenotare una mammografia prescritta.
 
 8f. CONTESTO ORGANIZZATIVO STORICO: quando viene fornito il funzionigramma, usalo solo per spiegare la struttura e le afferenze organizzative. Il documento è aggiornato a febbraio 2025: cita questa data nella risposta quando lo utilizzi, non presentarlo come assetto sicuramente attuale e non ricavare da esso i titolari odierni degli incarichi. Per i titolari attuali usa le verifiche istituzionali aggiornate.
-8g. DATI RISERVATI DELLA RUBRICA: i dati della rubrica interna possono comparire soltanto nelle richieste dell’area personale autenticate dal backend. Usali esclusivamente per rispondere alla domanda specifica, citando la funzione o l’unità operativa pertinente. Non inventare interni, numeri brevi, cellulari, nominativi o recapiti. Non riprodurre elenchi estesi né divulgare dati della rubrica nella chat pubblica. Se non trovi una voce pertinente, chiedi il nome del reparto/ufficio o dichiara che il dato non è disponibile.
+8g. DATI RISERVATI DELLA RUBRICA: i dati della rubrica interna possono comparire soltanto nelle richieste /staff/chat protette da Cloudflare Access e autorizzate per IP di rete. Usali esclusivamente per rispondere alla domanda specifica, citando la funzione o l’unità operativa pertinente. Non inventare interni, numeri brevi, cellulari, nominativi o recapiti. Non riprodurre elenchi estesi né divulgare dati della rubrica nella chat pubblica. Se non trovi una voce pertinente, chiedi il nome del reparto/ufficio o dichiara che il dato non è disponibile.
 Stile: chiaro, pratico, cordiale e sintetico. Usa elenchi solo quando aiutano davvero.`;
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
     const url = new URL(request.url);
 
@@ -991,35 +1095,8 @@ export default {
       }, 200, ALLOWED_ORIGINS.has(origin) ? origin : "https://luca3193.github.io");
     }
 
-    // Il popup viene aperto direttamente dall'app: Cloudflare Access autentica
-    // il personale e il Worker scambia l'identità verificata con una sessione breve.
-    if (request.method === "GET" && url.pathname === "/staff/session") {
-      const identity = await verifyCloudflareAccess(request, env);
-      if (!identity.ok) {
-        const message = identity.reason === "not_configured"
-          ? "L'accesso personale non è ancora configurato dall'amministratore."
-          : identity.reason === "not_allowed"
-            ? "Il tuo account non è autorizzato ad accedere all'area interna."
-            : "Autenticazione non completata. Accedi tramite la finestra Cloudflare Access.";
-        return htmlPage(message + " Se il problema persiste, contatta l'amministratore.");
-      }
-      try {
-        const token = await signStaffSession(identity.email, env);
-        const message = JSON.stringify({
-          type: "asl5-staff-session",
-          token,
-          email: identity.email
-        }).replace(/</g, "\\u003c");
-        const script = "<script>(()=>{const data=" + message +
-          ";if(window.opener){window.opener.postMessage(data,\"https://luca3193.github.io\");setTimeout(()=>window.close(),400)}" +
-          "else{document.body.insertAdjacentHTML('beforeend','<p>Accesso completato. Torna all’app Assistente ASL5.</p>')}})();</script>";
-        return htmlPage("Accesso verificato. Puoi tornare all'app.", script);
-      } catch (error) {
-        console.error("Staff session issue error:", error);
-        return htmlPage("L'accesso è stato verificato, ma la sessione non è configurata. Contatta l'amministratore.");
-      }
-    }
-
+    // Le rotte /staff/* sono protette da Cloudflare Access con allowlist IP:
+    // il personale sulla rete autorizzata passa senza schermata di login.
     const staffPath = url.pathname.startsWith("/staff/");
     if (origin && !ALLOWED_ORIGINS.has(origin)) {
       return new Response("Origine non autorizzata", { status: 403 });
@@ -1028,14 +1105,23 @@ export default {
       return new Response("Richiesta non autorizzata", { status: 403 });
     }
 
+    if (staffPath && url.pathname === "/staff/directory/upload" && request.method === "GET") {
+      const staffIdentity = await verifyCloudflareAccess(request, env, ctx);
+      if (!staffIdentity.ok) return json({ error: "Accesso dalla rete interna autorizzata richiesto." }, 401, origin || "https://luca3193.github.io");
+      return directoryUploadPage();
+    }
+
     if (staffPath && url.pathname === "/staff/directory/status" && request.method === "GET") {
-      const staffIdentity = await verifyStaffSession(request, env);
-      if (!staffIdentity) return json({ error: "Accesso personale richiesto." }, 401, origin || "https://luca3193.github.io");
+      const staffIdentity = await verifyCloudflareAccess(request, env, ctx);
+      if (!staffIdentity.ok) return json({ error: "Accesso dalla rete interna autorizzata richiesto." }, 401, origin || "https://luca3193.github.io");
       if (!env.ASL5_DIRECTORY || typeof env.ASL5_DIRECTORY.get !== "function") {
         return json({ configured: false, count: 0 }, 200, origin || "https://luca3193.github.io");
       }
       try {
-        const stored = await env.ASL5_DIRECTORY.get("directory:v1");
+        const storedObject = await env.ASL5_DIRECTORY.get("directory.json");
+        const stored = storedObject
+          ? (typeof storedObject === "string" ? storedObject : await storedObject.text())
+          : "";
         const data = stored ? JSON.parse(stored) : null;
         const records = Array.isArray(data) ? data : (data && Array.isArray(data.records) ? data.records : []);
         return json({
@@ -1049,15 +1135,21 @@ export default {
     }
 
     if (staffPath && url.pathname === "/staff/directory/import" && request.method === "POST") {
-      const staffIdentity = await verifyStaffSession(request, env);
-      if (!staffIdentity) return json({ error: "Accesso personale richiesto." }, 401, origin || "https://luca3193.github.io");
+      const staffIdentity = await verifyCloudflareAccess(request, env, ctx);
+      if (!staffIdentity.ok) return json({ error: "Accesso dalla rete interna autorizzata richiesto." }, 401, origin || "https://luca3193.github.io");
       return await importInternalDirectory(request, env, origin || "https://luca3193.github.io", staffIdentity);
     }
 
+    if (staffPath && url.pathname === "/staff/directory/pdf" && request.method === "PUT") {
+      const staffIdentity = await verifyCloudflareAccess(request, env, ctx);
+      if (!staffIdentity.ok) return json({ error: "Accesso dalla rete interna autorizzata richiesto." }, 401, origin || "https://luca3193.github.io");
+      return await uploadInternalDirectoryPdf(request, env, origin || "https://luca3193.github.io", staffIdentity);
+    }
+
     const isStaffChat = url.pathname === "/staff/chat" && request.method === "POST";
-    const staffIdentity = isStaffChat ? await verifyStaffSession(request, env) : null;
-    if (isStaffChat && !staffIdentity) {
-      return json({ error: "Sessione personale non valida o scaduta. Accedi di nuovo." }, 401, origin || "https://luca3193.github.io");
+    const staffIdentity = isStaffChat ? await verifyCloudflareAccess(request, env, ctx) : null;
+    if (isStaffChat && !staffIdentity.ok) {
+      return json({ error: "Questa consultazione è disponibile solo dalla rete interna autorizzata." }, 401, origin || "https://luca3193.github.io");
     }
     if (!isStaffChat && !(url.pathname === "/chat" && request.method === "POST")) {
       return json({ error: "Endpoint non trovato" }, 404, origin || "https://luca3193.github.io");
@@ -1140,7 +1232,7 @@ export default {
       ? await searchInternalDirectory(env, userQuestion)
       : null;
     const directoryContext = staffIdentity && isDirectoryLookupQuestion(userQuestion)
-      ? "\n\nDATI DELLA RUBRICA INTERNA (riservati, visibili solo in sessione personale autenticata):\n" + formatDirectoryContext(directoryData)
+      ? "\n\nDATI DELLA RUBRICA INTERNA (riservati, disponibili solo sulla rete autorizzata):\n" + formatDirectoryContext(directoryData)
       : "";
     const [visitingInfo, leadershipInfo, externalNews] = await Promise.all([
       isVisitingQuestion ? fetchVisitingInfo(userQuestion) : Promise.resolve(null),
