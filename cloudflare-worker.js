@@ -964,6 +964,7 @@ REGOLE OBBLIGATORIE:
 21a. Per la mammografia, distingui il programma di screening su invito dal percorso con prescrizione medica: usa le schede ASL5 pertinenti. La pagina dello screening riporta il call center organizzativo per chiarimenti sugli inviti; la pagina “Tempi d’attesa” riporta i canali generali per prenotare le prestazioni con ricetta. Non presentare il numero del call center screening come canale per prenotare una mammografia prescritta.
 
 8f. CONTESTO ORGANIZZATIVO STORICO: quando viene fornito il funzionigramma, usalo solo per spiegare la struttura e le afferenze organizzative. Il documento è aggiornato a febbraio 2025: cita questa data nella risposta quando lo utilizzi, non presentarlo come assetto sicuramente attuale e non ricavare da esso i titolari odierni degli incarichi. Per i titolari attuali usa le verifiche istituzionali aggiornate.
+8g. DATI RISERVATI DELLA RUBRICA: i dati della rubrica interna possono comparire soltanto nelle richieste dell’area personale autenticate dal backend. Usali esclusivamente per rispondere alla domanda specifica, citando la funzione o l’unità operativa pertinente. Non inventare interni, numeri brevi, cellulari, nominativi o recapiti. Non riprodurre elenchi estesi né divulgare dati della rubrica nella chat pubblica. Se non trovi una voce pertinente, chiedi il nome del reparto/ufficio o dichiara che il dato non è disponibile.
 Stile: chiaro, pratico, cordiale e sintetico. Usa elenchi solo quando aiutano davvero.`;
 
 export default {
@@ -1133,13 +1134,13 @@ export default {
     const leadershipQuestion = isLeadershipQuestion(userQuestion);
     const organizationQuestion = isOrganizationStructureQuestion(userQuestion);
     const organizationContext = organizationQuestion
-      ? "\\n\\nCONTESTO ORGANIZZATIVO STORICO (da usare solo se pertinente; aggiornamento febbraio 2025):\\n" + ORGANIZATIONAL_CONTEXT
+      ? "\n\nCONTESTO ORGANIZZATIVO STORICO (da usare solo se pertinente; aggiornamento febbraio 2025):\n" + ORGANIZATIONAL_CONTEXT
       : "";
     const directoryData = staffIdentity
       ? await searchInternalDirectory(env, userQuestion)
       : null;
     const directoryContext = staffIdentity && isDirectoryLookupQuestion(userQuestion)
-      ? "\\n\\nDATI DELLA RUBRICA INTERNA (riservati, visibili solo in sessione personale autenticata):\\n" + formatDirectoryContext(directoryData)
+      ? "\n\nDATI DELLA RUBRICA INTERNA (riservati, visibili solo in sessione personale autenticata):\n" + formatDirectoryContext(directoryData)
       : "";
     const [visitingInfo, leadershipInfo, externalNews] = await Promise.all([
       isVisitingQuestion ? fetchVisitingInfo(userQuestion) : Promise.resolve(null),
@@ -1168,7 +1169,7 @@ export default {
           (sources || "Nessuna scheda locale pertinente disponibile.") +
           organizationContext +
           (staffIdentity
-            ? "\\n\\nSESSIONE PERSONALE AUTENTICATA: " + staffIdentity.email +
+            ? "\n\nSESSIONE PERSONALE AUTENTICATA: " + staffIdentity.email +
               ". I dati della rubrica che seguono sono riservati: rispondi solo alla domanda specifica, non produrre elenchi generali."
             : "") +
           directoryContext +
