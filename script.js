@@ -286,12 +286,44 @@ function findAnswer(question) {
   return ranked[0] && ranked[0].score >= 3 ? ranked[0].item : null;
 }
 
+function addMessageTime(target) {
+  const stamp = document.createElement('span');
+  stamp.className = 'message-stamp';
+  stamp.textContent = new Intl.DateTimeFormat('it-IT', {
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(new Date());
+  target.appendChild(stamp);
+}
+
+function addTypingIndicator() {
+  const wrapper = document.createElement('article');
+  wrapper.className = 'message message-assistant typing-message';
+  wrapper.setAttribute('aria-label', 'L’assistente sta preparando la risposta');
+  const bubble = document.createElement('div');
+  bubble.className = 'message-bubble typing-bubble';
+  const dots = document.createElement('span');
+  dots.className = 'typing-dots';
+  dots.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 3; i++) dots.appendChild(document.createElement('i'));
+  bubble.appendChild(dots);
+  const label = document.createElement('span');
+  label.className = 'typing-label';
+  label.textContent = 'Sto preparando la risposta';
+  bubble.appendChild(label);
+  wrapper.appendChild(bubble);
+  chatPanel.appendChild(wrapper);
+  scrollChat();
+  return wrapper;
+}
+
 function addUserMessage(text) {
   const wrapper = document.createElement('article');
   wrapper.className = 'message message-user';
   const bubble = document.createElement('div');
   bubble.className = 'message-bubble';
   bubble.textContent = text;
+  addMessageTime(bubble);
   wrapper.appendChild(bubble);
   chatPanel.appendChild(wrapper);
   scrollChat();
@@ -351,6 +383,7 @@ function addAssistantAnswer(answer, originalQuestion) {
   meta.className = 'answer-source';
   meta.textContent = answer ? 'Fonte: ' + answer.source + ' · Verifica la pagina per eventuali aggiornamenti.' : 'Fonti: portale istituzionale ASL5.';
   bubble.appendChild(meta);
+  addMessageTime(bubble);
   wrapper.appendChild(bubble);
   chatPanel.appendChild(wrapper);
 
@@ -635,6 +668,7 @@ function addAssistantAIAnswer(answerText, question, webSources = []) {
       : 'Risposta generata con AI usando la guida informativa locale e le fonti istituzionali disponibili. I feed esterni potrebbero non aver restituito notizie pertinenti.');
   bubble.appendChild(meta);
 
+  addMessageTime(bubble);
   wrapper.appendChild(bubble);
   chatPanel.appendChild(wrapper);
 
@@ -659,6 +693,7 @@ async function sendQuestion(question) {
   assistantStatus.textContent = 'Sto cercando nelle informazioni disponibili…';
   sendButton.disabled = true;
   micButton.disabled = true;
+  const typingIndicator = addTypingIndicator();
 
   try {
     const response = await fetch(AI_ENDPOINT, {
@@ -696,6 +731,7 @@ async function sendQuestion(question) {
       addAssistantAIAnswer(error.message || 'Non riesco a raggiungere il servizio AI. Riprova tra poco oppure consulta il portale ufficiale ASL5.', text);
     }
   } finally {
+    typingIndicator.remove();
     sendButton.disabled = false;
     micButton.disabled = !SpeechRecognition;
     questionInput.focus();
