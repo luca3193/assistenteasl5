@@ -9,7 +9,7 @@ import sys
 from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
 import pdfplumber
@@ -165,6 +165,11 @@ def discover_latest_pdf() -> tuple[str, str]:
             reverse=True,
         )
         href = urljoin(final_url, download_links[0]["href"])
+        # Canonicalize query ordering so harmless HTML parameter reordering
+        # does not look like a changed PDF on every daily check.
+        parts = urlsplit(href)
+        canonical_query = urlencode(sorted(parse_qsl(parts.query, keep_blank_values=True)))
+        href = urlunsplit((parts.scheme, parts.netloc, parts.path, canonical_query, parts.fragment))
         parsed_url = urlparse(href)
         if parsed_url.scheme != "https" or parsed_url.hostname not in {
             "www.asl5.liguria.it", "asl5.liguria.it"
