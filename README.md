@@ -1,4 +1,4 @@
-# Assistente ASL5 2.10.1
+# Assistente ASL5 2.10.2
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -134,3 +134,11 @@ L'interfaccia mette la chat al centro della schermata. La navigazione per argome
 - Per le stesse domande viene aggiunta una ricerca Google News RSS costruita con il nome del reparto riconosciuto e termini generici sull'incarico. Il testo completo della domanda non viene inoltrato al motore di ricerca.
 - Le fonti istituzionali e giornalistiche vengono mostrate insieme; in caso di nomi discordanti, il modello deve segnalare la discrepanza e le date note, senza spacciare un dato contraddittorio per certezza.
 - L'interfaccia occupa l'altezza del viewport: header con collegamento al sito ufficiale e footer/versione restano sempre visibili. Il documento non scorre verticalmente; scorrono soltanto i messaggi nella chat e, quando aperto, il pannello Altre informazioni.
+
+
+## Citazioni esterne 2.10.2
+
+- Le fonti inviate al modello sono restituite al client fino a 12 elementi (fino a 3 fonti istituzionali e fino a 9 risultati RSS).
+- La chat mostra separatamente “Fonti istituzionali ASL5” e “Notizie e fonti esterne”. La numerazione dei collegamenti rimane quella usata dalle citazioni [n] nella risposta.
+- Il prompt richiede citazioni nel testo quando una notizia sostiene informazioni su nomine, trasferimenti o cambi di direzione.
+- Le domande combinate su orari e titolari di reparto attivano anche la ricerca giornalistica mirata.
