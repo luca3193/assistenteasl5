@@ -848,7 +848,7 @@ function directoryUploadPage() {
   <p>Questa pagina carica il PDF originale e l'indice strutturato nell'archivio privato Cloudflare. Non salva i file su GitHub.</p>
   <form id="uploadForm">
   <p><label><strong>Indice JSON</strong><br><input id="jsonFile" type="file" accept=".json,application/json" required></label></p>
-  <p><label><strong>PDF originale (facoltativo)</strong><br><input id="pdfFile" type="file" accept=".pdf,application/pdf"></label></p>
+  <p><label><strong>PDF originale</strong><br><input id="pdfFile" type="file" accept=".pdf,application/pdf" required></label></p>
   <button id="submitButton" type="submit" style="border:0;border-radius:9px;padding:12px 18px;background:#17484a;color:white;font-weight:700">Carica nell'archivio privato</button>
   </form>
   <p id="status" role="status" aria-live="polite"></p>
@@ -861,14 +861,12 @@ function directoryUploadPage() {
     event.preventDefault();
     const jsonFile=document.getElementById('jsonFile').files[0];
     const pdfFile=document.getElementById('pdfFile').files[0];
-    if(!jsonFile){status.textContent='Seleziona il file JSON.';return;}
-    button.disabled=true;status.textContent='Importazione in corso…';
+    if(!jsonFile||!pdfFile){status.textContent='Seleziona sia il file JSON sia il PDF originale.';return;}
+    button.disabled=true;status.textContent='Caricamento PDF e indice nell’archivio privato…';
     try{
-      if(pdfFile){
-        const pdfResponse=await fetch('/staff/directory/pdf',{method:'PUT',headers:{'Content-Type':'application/pdf'},body:pdfFile});
-        const pdfData=await pdfResponse.json();
-        if(!pdfResponse.ok)throw new Error(pdfData.error||'Errore nel caricamento del PDF.');
-      }
+      const pdfResponse=await fetch('/staff/directory/pdf',{method:'PUT',headers:{'Content-Type':'application/pdf'},body:pdfFile});
+      const pdfData=await pdfResponse.json();
+      if(!pdfResponse.ok)throw new Error(pdfData.error||'Errore nel caricamento del PDF.');
       const payload=JSON.parse(await jsonFile.text());
       const response=await fetch('/staff/directory/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const data=await response.json();
