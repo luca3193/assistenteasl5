@@ -1248,7 +1248,7 @@ async function fetchClinicalServiceRoute(intent) {
     const phototherapy = extractLabelledPhone(contactPage, "Centro di Fototerapia");
     const clinical = extractLabelledPhone(contactPage, "Ambulatorio dermatologia Clinica");
     const generalVisitCUP = /visite specialistiche.*prenotazione CUP/i.test(pageText("dermatologyOutpatient"));
-    const psoriasisInternal = /Ambulatorio psoriasi e fototerapia[\\s\\S]{0,180}prenotazione interna/i.test(pageText("dermatologyOutpatient"));
+    const psoriasisInternal = /Ambulatorio psoriasi e fototerapia[\s\S]{0,180}prenotazione interna/i.test(pageText("dermatologyOutpatient"));
     const lines = ["Per il percorso Dermatologia ASL5 a Sarzana:"];
     if (phototherapy) lines.push("Centro di Fototerapia: " + contactFormat(phototherapy) + ".");
     if (clinical) lines.push("Ambulatorio Dermatologia Clinica: " + contactFormat(clinical) + ".");
@@ -1263,7 +1263,7 @@ async function fetchClinicalServiceRoute(intent) {
     } else {
       lines.push("La pagina contatti consultata non ha restituito un recapito diretto del Centro di Fototerapia; puoi chiedere al centralino ASL5 0187 5331.");
     }
-    followUpAnswer = lines.join("\\n\\n");
+    followUpAnswer = lines.join("\n\n");
   } else if (intent.id === "sti" || intent.id === "infectious") {
     const secretary = extractLabelledPhone(contactPage, "Segreteria");
     const directBooking = /prenotazione diretta presso la segreteria della Struttura/i.test(pageText("infectiousOutpatient"));
@@ -1271,7 +1271,7 @@ async function fetchClinicalServiceRoute(intent) {
     if (secretary) lines.push("Segreteria: " + contactFormat(secretary) + ".");
     if (directBooking) lines.push("Per le visite infettivologiche programmate di utenti esterni, ASL5 indica la prenotazione diretta presso la segreteria della struttura.");
     if (!secretary) lines.push("La pagina contatti non ha restituito un numero diretto utilizzabile; puoi chiamare il centralino ASL5 0187 5331 e chiedere della segreteria di Malattie Infettive.");
-    followUpAnswer = lines.join("\\n\\n");
+    followUpAnswer = lines.join("\n\n");
   } else if (intent.id === "urethritis") {
     const outpatient = pageText("urologyOutpatient");
     const hasSwab = /Tamponi Uretrali/i.test(outpatient);
@@ -1280,7 +1280,7 @@ async function fetchClinicalServiceRoute(intent) {
     if (hasSwab) lines.push("La scheda ASL5 elenca i tamponi uretrali tra le prestazioni ambulatoriali.");
     if (hasCUP) lines.push("La modalità pubblicata per i tamponi uretrali è la prenotazione tramite CUP regionale: 010 5383400.");
     lines.push("La scheda contatti non pubblica un numero diretto per l'ambulatorio; per informazioni generali puoi usare il centralino ASL5 0187 5331.");
-    followUpAnswer = lines.join("\\n\\n");
+    followUpAnswer = lines.join("\n\n");
   }
 
   return { answer, followUpAnswer, sources: sources.slice(0, 8), available: true };
@@ -1903,7 +1903,7 @@ export default {
           }
         }
         return json({
-          answer: availableRoutes.map(route => route.followUpAnswer).join("\\n\\n---\\n\\n"),
+          answer: availableRoutes.map(route => route.followUpAnswer).join("\n\n---\n\n"),
           model: "clinical-service-followup",
           externalSourcesAvailable: false,
           institutionalSourcesAvailable: true,
