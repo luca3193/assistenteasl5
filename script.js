@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.11.1
+ * Assistente ASL5 2.12.0
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -280,12 +280,8 @@ let toastTimer = null;
 const AI_BASE = 'https://assistente-asl5-ai.lucameo3193.workers.dev';
 const AI_ENDPOINT = AI_BASE + '/chat';
 const STAFF_AI_ENDPOINT = AI_BASE + '/staff/chat';
-const STAFF_SESSION_ENDPOINT = AI_BASE + '/staff/session';
-const STAFF_SESSION_KEY = 'asl5-staff-session-v1';
-const staffButton = document.getElementById('staffButton');
 const updateAppButton = document.getElementById('updateAppButton');
-let staffSessionToken = '';
-try { staffSessionToken = sessionStorage.getItem(STAFF_SESSION_KEY) || ''; } catch { staffSessionToken = ''; }
+let internalNetworkUnavailable = false;
 const conversationHistory = [];
 
 function normalize(value) {
@@ -751,26 +747,47 @@ async function sendQuestion(question) {
   const typingIndicator = addTypingIndicator();
 
   try {
-    const staffMode = isStaffSessionActive();
-    const requestHeaders = { 'Content-Type': 'application/json' };
-    if (staffMode) requestHeaders.Authorization = 'Bearer ' + staffSessionToken;
-    const response = await fetch(staffMode ? STAFF_AI_ENDPOINT : AI_ENDPOINT, {
-      method: 'POST',
-      headers: requestHeaders,
-      body: JSON.stringify({
-        messages: conversationHistory.slice(-12),
-        sources: getSourcePayload(sourceQuestion)
-      })
+    const requestBody = JSON.stringify({
+      messages: conversationHistory.slice(-12),
+      sources: getSourcePayload(sourceQuestion)
     });
-
+    let response;
     let data;
-    try { data = await response.json(); }
-    catch { throw new Error('Il servizio ha restituito una risposta non leggibile.'); }
+    let staffMode = false;
 
-    if (response.status === 401 && staffMode) {
-      clearStaffSession();
-      throw new Error('La sessione dell’area interna è scaduta. Accedi di nuovo per consultare le informazioni riservate.');
+    // Prima prova il percorso interno protetto da Access (allowlist IP, senza login).
+    // Se il dispositivo è fuori dalla rete autorizzata, la chat usa il percorso pubblico
+    // che non riceve mai dati della rubrica.
+    if (!internalNetworkUnavailable) {
+      try {
+        const internalResponse = await fetch(STAFF_AI_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: requestBody
+        });
+        if (!internalResponse.ok) throw new Error('Rete interna non autorizzata');
+        const internalData = await internalResponse.json();
+        if (!internalData || !internalData.staffMode || typeof internalData.answer !== 'string') {
+          throw new Error('Percorso interno non disponibile');
+        }
+        response = internalResponse;
+        data = internalData;
+        staffMode = true;
+      } catch {
+        internalNetworkUnavailable = true;
+      }
     }
+
+    if (!staffMode) {
+      response = await fetch(AI_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: requestBody
+      });
+      try { data = await response.json(); }
+      catch { throw new Error('Il servizio ha restituito una risposta non leggibile.'); }
+    }
+
     if (!response.ok) {
       throw new Error(data && data.error ? data.error : 'Il servizio AI non è momentaneamente disponibile.');
     }
@@ -779,7 +796,7 @@ async function sendQuestion(question) {
     }
 
     assistantStatus.textContent = staffMode
-      ? (data.directoryAvailable ? 'Area interna · rubrica consultata' : 'Area interna attiva · rubrica non ancora configurata')
+      ? (data.directoryAvailable ? 'Rete interna · rubrica consultata' : 'Rete interna · rubrica non ancora caricata')
       : (data.institutionalSourcesAvailable ? 'Risposta generata · pagine ASL5 consultate' : (data.externalSourcesAvailable ? 'Risposta generata · feed RSS consultati' : 'Risposta generata · guida ASL5'));
     addAssistantAIAnswer(data.answer.trim(), sourceQuestion, data.sources || []);
   } catch (error) {
@@ -887,65 +904,7 @@ installButton.addEventListener('click', async () => {
 });
 window.addEventListener('appinstalled', () => { installButton.hidden = true; showToast('Assistente ASL5 installato'); });
 
-// Accesso riservato: il token viene mantenuto solo nella scheda/app corrente.
-function isStaffSessionActive() {
-  if (!staffSessionToken) return false;
-  try {
-    const payloadPart = staffSessionToken.split('.')[1];
-    if (!payloadPart) throw new Error('Token non valido');
-    const base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
-    const payload = JSON.parse(atob(base64 + '='.repeat((4 - base64.length % 4) % 4)));
-    if (!payload.exp || payload.exp * 1000 <= Date.now()) {
-      clearStaffSession();
-      return false;
-    }
-    return true;
-  } catch {
-    clearStaffSession();
-    return false;
-  }
-}
-
-function syncStaffButton() {
-  const active = isStaffSessionActive();
-  staffButton.textContent = active ? 'Esci area interna' : 'Area interna';
-  staffButton.classList.toggle('is-active', active);
-  staffButton.setAttribute('aria-pressed', active ? 'true' : 'false');
-  staffButton.setAttribute('aria-label', active ? 'Esci dall’area interna riservata' : 'Accedi all’area interna riservata');
-  staffButton.title = active ? 'Disconnetti l’accesso riservato' : 'Accedi con l’identità autorizzata';
-}
-
-function clearStaffSession() {
-  staffSessionToken = '';
-  try { sessionStorage.removeItem(STAFF_SESSION_KEY); } catch {}
-  if (staffButton) syncStaffButton();
-}
-
-staffButton.addEventListener('click', () => {
-  if (isStaffSessionActive()) {
-    clearStaffSession();
-    showToast('Accesso all’area interna terminato');
-    return;
-  }
-  const popup = window.open(STAFF_SESSION_ENDPOINT, 'asl5-staff-access', 'popup,width=520,height=680');
-  if (!popup) {
-    showToast('Consenti i popup per completare l’accesso personale');
-    return;
-  }
-  showToast('Completa l’accesso nella finestra aperta');
-});
-
-window.addEventListener('message', event => {
-  if (event.origin !== AI_BASE || !event.data || event.data.type !== 'asl5-staff-session') return;
-  if (typeof event.data.token !== 'string' || !event.data.token) return;
-  staffSessionToken = event.data.token;
-  try { sessionStorage.setItem(STAFF_SESSION_KEY, staffSessionToken); } catch {}
-  syncStaffButton();
-  showToast('Accesso all’area interna attivato');
-});
-
-syncStaffButton();
-
+// La chat seleziona automaticamente il percorso interno quando la rete è autorizzata.
 // Aggiornamento manuale PWA: chiede al browser di verificare sw.js.
 // Il nuovo service worker esegue skipWaiting e controllerchange provoca il reload.
 let appServiceWorkerRegistration = null;
