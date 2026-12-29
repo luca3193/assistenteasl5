@@ -879,8 +879,10 @@ body { height: 100vh; height: 100dvh; }
 }
 
 
-/* v2.11.0 — comandi rapidi PWA e accesso interno */
-.update-button, .staff-button {
+
+
+/* v2.12.0 — controllo aggiornamento PWA */
+.update-button {
   border: 1px solid rgba(255,255,255,.26);
   border-radius: 10px;
   padding: 9px 12px;
@@ -892,32 +894,16 @@ body { height: 100vh; height: 100dvh; }
   white-space: nowrap;
   cursor: pointer;
 }
-.update-button:hover, .staff-button:hover { background: rgba(255,255,255,.17); }
-.update-button:disabled, .staff-button:disabled { opacity: .58; cursor: wait; }
+.update-button:hover { background: rgba(255,255,255,.17); }
+.update-button:disabled { opacity: .58; cursor: wait; }
 .update-button span { display: inline-block; margin-right: 3px; font-size: 15px; line-height: 0; }
-.staff-button.is-active {
-  background: #d9f1e8;
-  color: var(--deep);
-  border-color: #d9f1e8;
-}
 @media (max-width: 520px) {
-  .update-button, .staff-button {
-    min-height: 32px;
-    padding: 6px 7px;
-    border-radius: 8px;
-    font-size: 9px;
-  }
+  .update-button { min-height: 32px; padding: 6px 7px; border-radius: 8px; font-size: 9px; }
   .update-button span { font-size: 13px; }
-}
-
-@media (max-width: 520px) {
   .topbar { gap: 5px; padding-left: 8px; padding-right: 8px; }
   .brand { gap: 5px; }
   .brand-copy small { display: none; }
   .brand-copy strong { font-size: 11px; }
   .topbar-actions { gap: 4px; flex-wrap: nowrap; }
-  .staff-button { width: 31px; min-width: 31px; padding: 0; overflow: hidden; font-size: 0; }
-  .staff-button::after { content: "🔒"; font-size: 13px; }
-  .staff-button.is-active::after { content: "✓"; font-size: 14px; }
   .update-button { padding-left: 6px; padding-right: 6px; font-size: 8px; }
 }
