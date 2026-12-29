@@ -1,4 +1,4 @@
-# Assistente ASL5 2.11.1
+# Assistente ASL5 2.12.0
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -50,7 +50,15 @@ La guida locale si trova nell'array `KNOWLEDGE_BASE` di `script.js`. Prima di mo
 
 Le risposte generate dall'AI dovranno essere basate sulle fonti ASL5 fornite al backend. Se le fonti non contengono la risposta, l'assistente deve dichiarare il limite e indirizzare al portale ufficiale, senza inventare procedure o contatti.
 
-### Contesto organizzativo e rubrica interna\n\nIl Worker include un riepilogo delle strutture e delle afferenze tratto dal Piano Organizzativo Aziendale ASL 5 Spezzino, deliberazioni n. 592 del 20/06/2024 e n. 1137 del 24/12/2024, aggiornamento febbraio 2025. Questo contesto viene aggiunto alla richiesta del modello soltanto quando la domanda riguarda organigramma, dipartimenti, strutture o dipendenze organizzative. L'assistente deve indicare che si tratta di una fotografia storica e non usarla per affermare i titolari attuali degli incarichi.\n\nLa rubrica telefonica interna caricata per l'analisi non è stata inserita nel backend pubblico: contiene nominativi e recapiti che richiedono una verifica di autorizzazione e un canale con autenticazione prima di poter essere usati in un'app pubblica. Il contesto organizzativo integrato non contiene nominativi del personale né numeri interni o cellulari.\n\n## Area interna e rubrica riservata
+### Contesto organizzativo e rubrica interna\n\nIl Worker include un riepilogo delle strutture e delle afferenze tratto dal Piano Organizzativo Aziendale ASL 5 Spezzino, deliberazioni n. 592 del 20/06/2024 e n. 1137 del 24/12/2024, aggiornamento febbraio 2025. Questo contesto viene aggiunto alla richiesta del modello soltanto quando la domanda riguarda organigramma, dipartimenti, strutture o dipendenze organizzative. L'assistente deve indicare che si tratta di una fotografia storica e non usarla per affermare i titolari attuali degli incarichi.\n\nLa rubrica telefonica interna caricata per l'analisi non è stata inserita nel backend pubblico: contiene nominativi e recapiti che richiedono una verifica di autorizzazione e un canale con autenticazione prima di poter essere usati in un'app pubblica. Il contesto organizzativo integrato non contiene nominativi del personale né numeri interni o cellulari.\n\n## Accesso interno senza schermata di login
+
+La chat tenta automaticamente `/staff/chat`, protetto da Cloudflare Access, prima di usare la chat pubblica. Configurando una policy Access **Allow** con selettore **IP ranges** per la rete aziendale, chi si collega da quella rete non deve inserire email o password. Fuori dalla rete autorizzata, l'app ricade su `/chat` e la rubrica non viene consultata.
+
+Proteggere il percorso `assistente-asl5-ai.lucameo3193.workers.dev/staff/*` (non l'intero Worker), usando una policy Allow con gli IP/CIDR pubblici forniti dall'IT ASL5. Impostare nel Worker `ASL5_ACCESS_AUD` con l'Audience Tag dell'app Access; `ASL5_ACCESS_TEAM_DOMAIN` è necessario solo per il fallback di verifica JWT. Se `ASL5_DIRECTORY_ADMIN_EMAILS` è vuota, ogni IP autorizzato dalla policy può importare/aggiornare la rubrica: valorizzarla per restringere l'importazione a indirizzi nominativi quando si usa una policy identity-based.
+
+Bucket R2: `assistente-asl5-directory`, binding `ASL5_DIRECTORY`. Non abilitare R2 public access o un custom domain. L'importazione avviene sulla pagina Worker `/staff/directory/upload`, raggiungibile solo dopo la policy IP Access; caricare il JSON strutturato e, facoltativamente, il PDF originale.
+
+## Area interna e rubrica riservata
 
 Il backend separa la chat pubblica dall'area personale:
 
