@@ -1,4 +1,4 @@
-# Assistente ASL5 2.12.0
+# Assistente ASL5 2.12.1
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
