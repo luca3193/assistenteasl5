@@ -1,4 +1,4 @@
-# Assistente ASL5 2.10.0
+# Assistente ASL5 2.10.1
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -63,7 +63,7 @@ La ricerca esterna usa due feed RSS pubblici:
 - Google News RSS: risultati relativi ad ASL 5, ASL5, ospedali e sanità nella zona della Spezia e in Liguria.
 - Il Secolo XIX – La Spezia: feed locale indicato nella pagina RSS ufficiale del quotidiano.
 
-Il Worker legge questi feed con normali richieste HTTP, senza API key, Cloudflare Web Search API, provider Ceramic o crediti AI Gateway. Il testo della domanda dell'utente non viene inoltrato a Google News: i feed consultati hanno una query fissa. I risultati RSS sono titoli e brevi estratti, non una ricerca completa di tutto il web; i link aprono la pagina originale o il risultato del publisher. La disponibilità e la struttura dei feed dipendono dai rispettivi editori e possono cambiare.
+Il Worker legge questi feed con normali richieste HTTP, senza API key, Cloudflare Web Search API, provider Ceramic o crediti AI Gateway. Per le richieste su titolari di incarichi, il Worker può costruire una query Google News RSS usando esclusivamente il nome riconosciuto del reparto e parole generiche come primario, direttore, nomina e trasferimento; non inoltra il testo completo della domanda. Le altre richieste continuano a usare i feed RSS preimpostati. I risultati RSS sono titoli e brevi estratti, non una ricerca completa di tutto il web; i link aprono la pagina originale o il risultato del publisher. La disponibilità e la struttura dei feed dipendono dai rispettivi editori e possono cambiare.
 
 Workers AI mantiene la quota gratuita prevista da Cloudflare: **10.000 Neurons al giorno**. Il piano Workers Free include **100.000 richieste al giorno**. Se una quota gratuita viene esaurita, il servizio può smettere temporaneamente di rispondere fino al ripristino della quota; per mantenere la modalità gratuita non attivare piani o ricariche a pagamento. Le quote sono soggette alle condizioni Cloudflare.
 
@@ -122,6 +122,15 @@ L'interfaccia mette la chat al centro della schermata. La navigazione per argome
 ## Conversazione contestuale 2.10.0
 
 - L'assistente interpreta le risposte brevi rispetto all'ultima domanda di chiarimento, mantenendo prestazione, percorso e dettagli già comunicati.
+- Per domande su primari, direttori e responsabili, consulta l'organizzazione dipartimentale ASL5 e le schede del reparto; per incarichi e nomine aggiunge una ricerca Google News RSS costruita con il solo nome del reparto e parole-chiave generiche di ruolo.
 - La selezione delle schede locali considera anche i messaggi precedenti quando l'assistente ha posto una domanda, così una risposta come “prescrizione medica” resta collegata alla prestazione iniziale.
 - Il contesto conversazionale inviato al Worker comprende fino a 12 messaggi recenti ed è mantenuto soltanto nella sessione aperta; non viene salvato in un archivio personale.
 - Aggiunta la scheda ASL5 per mammografia e screening, che distingue il programma su invito dal percorso con prescrizione e separa il call center screening dai canali CUP.
+
+
+## Ricerca mirata e layout fisso 2.10.1
+
+- Le domande su primari, direttori e responsabili di reparto attivano una ricerca istituzionale ASL5: organizzazione dipartimentale e, dove disponibile, scheda reparto e staff.
+- Per le stesse domande viene aggiunta una ricerca Google News RSS costruita con il nome del reparto riconosciuto e termini generici sull'incarico. Il testo completo della domanda non viene inoltrato al motore di ricerca.
+- Le fonti istituzionali e giornalistiche vengono mostrate insieme; in caso di nomi discordanti, il modello deve segnalare la discrepanza e le date note, senza spacciare un dato contraddittorio per certezza.
+- L'interfaccia occupa l'altezza del viewport: header con collegamento al sito ufficiale e footer/versione restano sempre visibili. Il documento non scorre verticalmente; scorrono soltanto i messaggi nella chat e, quando aperto, il pannello Altre informazioni.
