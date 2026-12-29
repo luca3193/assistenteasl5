@@ -1,4 +1,4 @@
-# Assistente ASL5 2.12.1
+# Assistente ASL5 2.12.2
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -172,3 +172,12 @@ L'interfaccia mette la chat al centro della schermata. La navigazione per argome
 ### Ricerca numero della Casa della Comunità di Luni
 
 Per una richiesta sul numero della Casa della Comunità Spoke di Luni, il Worker consulta la scheda istituzionale specifica e risponde in modo deterministico. La scheda ASL5 indica l'indirizzo Via della Madonnina 101 e gli orari, ma non pubblica un recapito telefonico diretto; in questo caso l'assistente fornisce soltanto il recapito generale aziendale riportato dal sito (0187 5331), distinguendolo dal numero diretto della sede. Le domande complete su una nuova struttura o servizio non vengono mescolate automaticamente con richieste precedenti: il contesto viene ricostruito soltanto per risposte brevi di chiarimento.
+
+
+## Gestione dei nuovi argomenti 2.12.2
+
+- Il pulsante **Nuovo argomento** chiude il filo corrente, svuota i messaggi e azzera il contesto usato dall'assistente.
+- La selezione di una categoria avvia un argomento separato.
+- Quando l'utente introduce una nuova sede o un nuovo servizio, l'applicazione apre automaticamente un nuovo argomento e avvisa che il contesto precedente è stato escluso.
+- Il backend mantiene il contesto per risposte brevi di chiarimento (ad esempio la sede o il tipo di reparto richiesto), ma invia al modello soltanto l'ultimo messaggio quando rileva un cambio di località o di servizio.
+- Le richieste sulla sede ASL5 di Brugnato vengono verificate sulla pagina ufficiale CUP/Anagrafe e sulla pagina del Distretto 17. Il numero 0187 534800 è attribuito allo sportello PUA/Anagrafe di Via Bertucci 27, non indistintamente a tutti i servizi della sede.
