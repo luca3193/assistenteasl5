@@ -50,25 +50,27 @@ La guida locale si trova nell'array `KNOWLEDGE_BASE` di `script.js`. Prima di mo
 
 Le risposte generate dall'AI dovranno essere basate sulle fonti ASL5 fornite al backend. Se le fonti non contengono la risposta, l'assistente deve dichiarare il limite e indirizzare al portale ufficiale, senza inventare procedure o contatti.
 
-### Contesto organizzativo e rubrica interna\n\nIl Worker include un riepilogo delle strutture e delle afferenze tratto dal Piano Organizzativo Aziendale ASL 5 Spezzino, deliberazioni n. 592 del 20/06/2024 e n. 1137 del 24/12/2024, aggiornamento febbraio 2025. Questo contesto viene aggiunto alla richiesta del modello soltanto quando la domanda riguarda organigramma, dipartimenti, strutture o dipendenze organizzative. L'assistente deve indicare che si tratta di una fotografia storica e non usarla per affermare i titolari attuali degli incarichi.\n\nLa rubrica telefonica interna caricata per l'analisi non è stata inserita nel backend pubblico: contiene nominativi e recapiti che richiedono una verifica di autorizzazione e un canale con autenticazione prima di poter essere usati in un'app pubblica. Il contesto organizzativo integrato non contiene nominativi del personale né numeri interni o cellulari.\n\n## Accesso interno senza schermata di login
+### Contesto organizzativo e rubrica interna
 
-L'app prova automaticamente `/staff/chat` protetto da Cloudflare Access. Con una policy **Allow → IP ranges** per l'IP/CIDR pubblico della rete aziendale non appare nessuna schermata di login. Se il dispositivo si trova fuori dalla rete autorizzata, l'app ripiega su `/chat` e la rubrica non viene consultata.
+Il Worker include il funzionigramma ASL5 (aggiornamento febbraio 2025) solo per domande su dipartimenti, strutture e afferenze organizzative. È una fotografia storica e non prova i titolari attuali degli incarichi.
 
-Proteggere esclusivamente il percorso `assistente-asl5-ai.lucameo3193.workers.dev/staff/*`, non l'intero Worker. In Cloudflare Zero Trust creare una Self-hosted application per quel percorso e una policy Allow con gli IP/CIDR aziendali. Gli IP/CIDR vanno richiesti al personale IT ASL5. Configurare `ASL5_ACCESS_AUD` con l'Audience Tag dell'app Access; `ASL5_ACCESS_TEAM_DOMAIN` serve solo per la verifica JWT di fallback.
+La rubrica telefonica interna è conservata separatamente in Workers KV privato. Non è inserita nel repository, nel JavaScript pubblico o nel contesto della chat pubblica.
+
+## Accesso interno senza schermata di login
+
+L'app prova automaticamente `/staff/chat`. Il Worker controlla l'indirizzo IP pubblico della richiesta tramite `CF-Connecting-IP` e lo confronta con la variabile segreta `ASL5_INTERNAL_IP_CIDRS`, configurata nelle impostazioni Cloudflare del Worker. Non viene mostrata nessuna schermata di login. Se il dispositivo si trova fuori dagli IP autorizzati, l'app ripiega su `/chat` e la rubrica non viene consultata.
+
+Per l'attivazione occorre impostare in Cloudflare Workers & Pages → Assistente ASL5 AI → Settings → Variables and Secrets la variabile `ASL5_INTERNAL_IP_CIDRS` con l'IP/CIDR pubblico della rete aziendale (ad esempio `203.0.113.42/32`, solo come formato di esempio). Non usare gli IP locali `10.x.x.x` o `192.168.x.x`: serve l'IP pubblico di uscita, da rilevare da un computer collegato alla rete ASL5 o da chiedere al personale IT. La variabile non va inserita in GitHub.
+
+Facoltativamente, `ASL5_DIRECTORY_ADMIN_IP_CIDRS` può restringere gli upload a una rete/IP amministrativa più specifica. Se è vuota, ogni IP autorizzato alla consultazione può anche importare un nuovo indice.
 
 ### Archivio privato Workers KV
 
-Il deploy crea automaticamente il namespace Workers KV `ASL5_DIRECTORY` al primo avvio, ne salva l'ID in `wrangler.toml` e lo collega al Worker. Il piano Free di Workers KV include 1 GB di archiviazione e supporta valori fino a 25 MiB. Il PDF originale (circa 13,3 MB) e l'indice JSON vengono salvati come due chiavi separate nel namespace: `directory-source.pdf` e `directory:v1`. Il namespace non è esposto da GitHub Pages e non ha un endpoint pubblico di lettura.
+Il namespace Workers KV `ASL5_DIRECTORY` è già stato creato e il suo binding è configurato in `wrangler.toml`. Il piano Free di Workers KV include 1 GB di archiviazione e supporta valori fino a 25 MiB. Il PDF originale (circa 13,3 MB) e l'indice JSON vengono salvati come due chiavi separate: `directory-source.pdf` e `directory:v1`. Il namespace non è esposto da GitHub Pages e non ha un endpoint pubblico di lettura.
 
-La pagina di caricamento `https://assistente-asl5-ai.lucameo3193.workers.dev/staff/directory/upload` è disponibile solo dopo l'autorizzazione IP di Cloudflare Access. Carica l'indice JSON generato e il PDF originale. L'AI cerca nel JSON le voci più pertinenti e passa al modello al massimo 8 risultati; il PDF viene conservato come documento sorgente e non viene restituito agli utenti.
+La pagina di caricamento `https://assistente-asl5-ai.lucameo3193.workers.dev/staff/directory/upload` sarà raggiungibile soltanto quando `ASL5_INTERNAL_IP_CIDRS` è configurata e il dispositivo si trova sulla rete autorizzata. Carica l'indice JSON generato e il PDF originale. L'AI cerca nel JSON le voci più pertinenti e passa al modello al massimo 8 risultati; il PDF viene conservato come documento sorgente e non viene restituito agli utenti.
 
-L'indice contiene 2.813 righe estratte automaticamente dalle 69 pagine del PDF; ogni voce conserva il numero di pagina d'origine per verificare le righe dubbie. Prima di considerare definitivi i recapiti, controllare le righe originali. Se `ASL5_DIRECTORY_ADMIN_EMAILS` è vuota, tutti gli IP ammessi dalla policy Access possono usare la pagina di importazione: valorizzarla con gli indirizzi autorizzati se la policy Access restituisce un'identità email.
-
-La rubrica PDF non viene committata nel repository, non viene inclusa nel JavaScript pubblico e non viene letta dal percorso `/chat`. Non abilitare l'accesso pubblico al namespace o al PDF.
-
-## Area interna e rubrica riservata
-
-I percorsi `/staff/chat`, `/staff/directory/status`, `/staff/directory/import`, `/staff/directory/pdf` e `/staff/directory/upload` richiedono l'autorizzazione Cloudflare Access. L'app non chiede credenziali: usa il percorso interno se il client proviene dalla rete IP autorizzata. I dati della rubrica vengono recuperati solo per domande pertinenti e non sono disponibili come elenco nell'interfaccia.
+L'indice contiene 2.813 righe estratte automaticamente dalle 69 pagine del PDF; ogni voce conserva il numero di pagina d'origine. Prima di considerare definitivi i recapiti, controllare le righe originali. La rubrica non viene committata nel repository, non viene inclusa nel JavaScript pubblico e non viene letta dal percorso `/chat`.
 
 ## Privacy e limiti
 
