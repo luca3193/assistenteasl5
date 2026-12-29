@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.7.1
+ * Assistente ASL5 2.10.0
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -163,6 +163,22 @@ const KNOWLEDGE_BASE = [
       {label:'Modalità di prenotazione CUP', url:'https://www.asl5.liguria.it/PerilCittadino/Prenotazioniticketesenzioni/Modalit%C3%A0prenotazione-punticup.aspx'}
     ],
     source: 'ASL5 Spezzino · Radiodiagnostica e Presidio ospedaliero'
+  },
+  {
+    id: 'screening-mammografico', title: 'Mammografia e screening mammografico', category: 'Prevenzione e screening',
+    keywords: ['mammografia', 'mammografie', 'screening mammografico', 'mammografico', 'mammografica', 'senologia', 'senologico', 'invito mammografia', 'lettera screening', 'lettera invito mammografia', 'prescrizione mammografia', 'impegnativa mammografia', 'mammografia con ricetta', 'mammografia prescritta'],
+    paragraphs: [
+      'ASL5 distingue il programma organizzato di screening mammografico dalla mammografia richiesta con prescrizione medica. La pagina dedicata allo screening, aggiornata il 27/10/2023, descrive il percorso su invito: la popolazione femminile residente in Provincia della Spezia viene invitata ogni anno nella fascia 45-49 anni e ogni due anni nella fascia 50-69 anni. La lettera riporta già sede, giorno e orario dell’appuntamento.',
+      'Se la persona ha una prescrizione medica e non sta rispondendo a una lettera di invito, non bisogna trattare automaticamente la richiesta come appuntamento del programma organizzato di screening. La pagina ASL5 “Tempi d’attesa” indica che per le prestazioni diagnostiche è necessaria la richiesta del medico su ricettario regionale e riporta i canali ordinari di prenotazione: Numero Unico Regionale CUP 010 5383400 (lunedì-venerdì, 8:00-18:00), app Salute Simplex, farmacie abilitate, sportelli CUP aziendali e portale Prenoto Salute. La pagina sullo screening non specifica un iter diverso per una mammografia prescritta: non affermare che il call center dello screening sostituisca la prenotazione CUP.',
+      'Per informazioni o chiarimenti sul programma di screening su invito, la pagina ASL5 pubblica il call center organizzativo 0187 534554, con possibilità di lasciare un messaggio registrato per essere richiamati. Questo recapito è riportato nella pagina aggiornata il 27/10/2023: segnala la data e invita a verificarne l’attualità se il contatto non risponde.',
+      'La pagina ASL5 sullo screening descrive tre poli, assegnati in base alla residenza anagrafica: Ospedale Sant’Andrea di La Spezia, sede di Bragarina in Via Sardegna 43 e Ospedale San Bartolomeo di Sarzana. Non scegliere autonomamente la sede: fa fede quella assegnata nella lettera o comunicata in fase di prenotazione.'
+    ],
+    links: [
+      {label:'ASL5 – Screening mammografico: inviti, sedi e call center', url:'https://www.asl5.liguria.it/PerilCittadino/PREVENZIONEESCREENING/ScreeningMammografico.aspx'},
+      {label:'ASL5 – Tempi d’attesa e modalità di prenotazione', url:'https://www.asl5.liguria.it/PerilCittadino/Tempidattesa.aspx'},
+      {label:'ASL5 – Senologia: attività e sede', url:'https://www.asl5.liguria.it/Home/SpecialitaServizi/Reparto.aspx?rid=62'}
+    ],
+    source: 'ASL5 Spezzino · Screening mammografico, Tempi d’attesa e Senologia'
   },
   {
     id: 'visite-degenti', title: 'Orari di visita ai degenti', category: 'Ospedali e reparti',
@@ -465,6 +481,21 @@ function getSourcePayload(question) {
   }));
 }
 
+function getConversationSourceQuestion(currentQuestion) {
+  const previousMessages = conversationHistory.slice(0, -1);
+  const lastAssistantMessage = [...previousMessages].reverse().find(message => message.role === 'assistant');
+  const explicitNewTopic = /^(?:a proposito|altra domanda|cambiando argomento|passiamo a|cambio argomento|ora parliamo di)\b/i.test(String(currentQuestion || '').trim());
+  const assistantAskedAQuestion = lastAssistantMessage && /\?\s*$/.test(lastAssistantMessage.content.trim());
+
+  // Se l'assistente ha appena posto una domanda, una risposta breve va collegata a quel passaggio.
+  if (assistantAskedAQuestion && !explicitNewTopic) {
+    return [...previousMessages.slice(-4).map(message => message.content), currentQuestion]
+      .join(' ')
+      .slice(-2200);
+  }
+  return String(currentQuestion || '');
+}
+
 function appendInlineMarkdown(target, rawText) {
   const text = String(rawText || '').replace(/\\([\\*_{}\[\]()#+.!>~-])/g, '$1');
   const pattern = /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|(?:\+39[\s./-]?)?0\d{1,3}(?:[\s./-]?\d){4,7}|\*\*[^*]+\*\*|\*[^*\n]+\*|https?:\/\/[^\s<]+)/g;
@@ -690,6 +721,7 @@ async function sendQuestion(question) {
   addUserMessage(text);
   questionInput.value = '';
   conversationHistory.push({ role: 'user', content: text });
+  const sourceQuestion = getConversationSourceQuestion(text);
   assistantStatus.textContent = 'Sto cercando nelle informazioni disponibili…';
   sendButton.disabled = true;
   micButton.disabled = true;
@@ -700,8 +732,8 @@ async function sendQuestion(question) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        messages: conversationHistory.slice(-10),
-        sources: getSourcePayload(text)
+        messages: conversationHistory.slice(-12),
+        sources: getSourcePayload(sourceQuestion)
       })
     });
 
@@ -717,15 +749,15 @@ async function sendQuestion(question) {
     }
 
     assistantStatus.textContent = data.institutionalSourcesAvailable ? 'Risposta generata · pagine ASL5 consultate' : (data.externalSourcesAvailable ? 'Risposta generata · feed RSS consultati' : 'Risposta generata · guida ASL5');
-    addAssistantAIAnswer(data.answer.trim(), text, data.sources || []);
+    addAssistantAIAnswer(data.answer.trim(), sourceQuestion, data.sources || []);
   } catch (error) {
     console.error('Assistente ASL5 AI:', error);
-    const localAnswer = findAnswer(text);
+    const localAnswer = findAnswer(sourceQuestion);
     if (localAnswer) {
       const fallbackText = 'Il servizio AI non è momentaneamente raggiungibile. Intanto, ecco le informazioni disponibili nella guida locale.\n\n' +
         localAnswer.title + '\n\n' + localAnswer.paragraphs.join('\n\n');
       assistantStatus.textContent = 'Modalità guida locale · AI non raggiungibile';
-      addAssistantAIAnswer(fallbackText, text);
+      addAssistantAIAnswer(fallbackText, sourceQuestion);
     } else {
       assistantStatus.textContent = 'Servizio AI non disponibile';
       addAssistantAIAnswer(error.message || 'Non riesco a raggiungere il servizio AI. Riprova tra poco oppure consulta il portale ufficiale ASL5.', text);
