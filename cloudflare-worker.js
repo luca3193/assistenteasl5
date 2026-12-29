@@ -237,9 +237,10 @@ const ASL5_CONTEXT_SUBJECTS = [
   "geriatria", "diabetologia", "diabetico", "diabetica", "cardiologia",
   "gastroenterologia", "nefrologia", "neurologia", "pneumologia",
   "urologia", "uretrite", "uretriti", "urethritis", "uritre", "urtre",
-  "psoriasi", "sifilide", "gonorrea", "clamidia", "chlamydia",
-  "herpes genitale", "condilomi", "infezioni sessualmente trasmesse",
-  "epatite", "toxoplasmosi", "ist", "vitiligine", "dermatite",
+  "uretra infiammata", "infezione uretrale", "psoriasi", "sifilide", "lue",
+  "treponema pallidum", "gonorrea", "clamidia", "chlamydia", "herpes genitale",
+  "condilomi", "infezioni sessualmente trasmesse", "epatite", "toxoplasmosi",
+  "ist", "vitiligine", "dermatite",
   "eczema", "acne", "melanoma", "radiologia", "dermatologia",
   "malattie infettive", "ostetricia", "ginecologia", "otorinolaringoiatria",
   "rianimazione", "casa della comunita", "casa di comunita",
@@ -1173,7 +1174,7 @@ async function fetchClinicalServiceRoute(intent) {
     if (hasClinicalVisitCUP) {
       answer += "\n\nLe visite dermatologiche cliniche programmate risultano invece prenotabili tramite CUP.";
     }
-    answer += "\n\nLa pagina distingue la visita dermatologica generale dal percorso interno dell’ambulatorio psoriasi/fototerapia: non considerarli automaticamente lo stesso tipo di appuntamento. Per capire come accedere al percorso più adatto, chiedi al medico curante o alla struttura.";
+    answer += "\n\nLa pagina distingue la visita dermatologica generale dal percorso interno dell’ambulatorio psoriasi/fototerapia: non considerarli automaticamente lo stesso tipo di appuntamento. Per capire come accedere al percorso più adatto, chiedi al medico curante o alla struttura.\n\nVuoi che ti indichi i recapiti o i passaggi di prenotazione pubblicati da ASL5?";
   } else if (intent.id === "sti") {
     const outpatient = pageText("infectiousOutpatient");
     const hasSTI = /infezioni a trasmissione sessuale/i.test(outpatient);
@@ -1189,7 +1190,7 @@ async function fetchClinicalServiceRoute(intent) {
     if (sourcesHaveKey("collectionCenters")) {
       answer += " Per gli esami ematochimici, ASL5 richiede l'impegnativa con gli esami indicati dal MMG o pediatra e pubblica i canali CUP e i centri prelievo territoriali.";
     }
-    answer += "\n\nQueste informazioni orientano verso i servizi, ma non stabiliscono quale test serva nel singolo caso né sostituiscono una valutazione medica.";
+    answer += "\n\nQueste informazioni orientano verso i servizi, ma non stabiliscono quale test serva nel singolo caso né sostituiscono una valutazione medica.\n\nVuoi che ti indichi i recapiti o i passaggi di prenotazione pubblicati da ASL5?";
   } else if (intent.id === "urethritis") {
     const outpatient = pageText("urologyOutpatient");
     const hasUrethralSwab = /Tamponi Uretrali/i.test(outpatient);
@@ -1205,10 +1206,10 @@ async function fetchClinicalServiceRoute(intent) {
     if (hasSTI) {
       answer += "\n\nSe la richiesta riguarda anche una possibile infezione sessualmente trasmessa, ASL5 indica che l’ambulatorio di Malattie Infettive tratta le IST; per le visite infettivologiche programmate è riportata la prenotazione diretta in segreteria.";
     }
-    answer += "\n\nNon è possibile dedurre dalla sola parola “uretrite” quale esame o specialista sia necessario per la singola persona.";
+    answer += "\n\nNon è possibile dedurre dalla sola parola “uretrite” quale esame o specialista sia necessario per la singola persona.\n\nVuoi che ti indichi i recapiti o i passaggi di prenotazione pubblicati da ASL5?";
   } else {
     answer = "Per " + intent.label + ", ASL5 dispone del servizio di Dermatologia presso l’Ospedale San Bartolomeo di Sarzana. La pagina ufficiale descrive l’attività dermatologica per patologie della pelle e gli ambulatori disponibili; non ho trovato una scheda dedicata specificamente alla condizione indicata.";
-    answer += "\n\nLe visite dermatologiche cliniche programmate sono indicate con prenotazione CUP. Per verificare quale percorso sia pertinente al singolo caso, è opportuno confrontarsi con il medico curante.";
+    answer += "\n\nLe visite dermatologiche cliniche programmate sono indicate con prenotazione CUP. Per verificare quale percorso sia pertinente al singolo caso, è opportuno confrontarsi con il medico curante.\n\nVuoi che ti indichi i recapiti o i passaggi di prenotazione pubblicati da ASL5?";
   }
 
   return { answer, sources: sources.slice(0, 8), available: true };
