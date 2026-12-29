@@ -1032,7 +1032,8 @@ const CLINICAL_SERVICE_INTENTS = [
     aliases: ["psoriasi", "psoriasis", "placche psoriasiche"],
     pages: [
       { key: "dermatology", title: "ASL5 – Dermatologia", path: "/Home/SpecialitaServizi/Reparto.aspx?rid=19" },
-      { key: "dermatologyOutpatient", title: "ASL5 – Dermatologia, ambulatori e psoriasi/fototerapia", path: "/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=19" }
+      { key: "dermatologyOutpatient", title: "ASL5 – Dermatologia, ambulatori e psoriasi/fototerapia", path: "/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=19" },
+      { key: "dermatologyContacts", title: "ASL5 – Contatti Dermatologia", path: "/Home/Contatto.aspx?rid=19" }
     ]
   },
   {
@@ -1072,6 +1073,7 @@ const CLINICAL_SERVICE_INTENTS = [
     pages: [
       { key: "urology", title: "ASL5 – Urologia", path: "/Home/SpecialitaServizi/Reparto.aspx?rid=67" },
       { key: "urologyOutpatient", title: "ASL5 – Urologia, ambulatori e tamponi uretrali", path: "/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=67" },
+      { key: "urologyContacts", title: "ASL5 – Contatti Urologia", path: "/Home/Contatto.aspx?rid=67" },
       { key: "infectiousOutpatient", title: "ASL5 – Malattie Infettive, ambulatori e IST", path: "/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=36" },
       { key: "infectiousContacts", title: "ASL5 – Contatti Malattie Infettive", path: "/Home/Contatto.aspx?rid=36" }
     ]
@@ -1082,7 +1084,8 @@ const CLINICAL_SERVICE_INTENTS = [
     aliases: ["dermatite", "eczema", "acne", "vitiligine", "micosi cutanea", "micosi della pelle", "melanoma", "neo sospetto", "orticaria"],
     pages: [
       { key: "dermatology", title: "ASL5 – Dermatologia", path: "/Home/SpecialitaServizi/Reparto.aspx?rid=19" },
-      { key: "dermatologyOutpatient", title: "ASL5 – Dermatologia, ambulatori", path: "/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=19" }
+      { key: "dermatologyOutpatient", title: "ASL5 – Dermatologia, ambulatori", path: "/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=19" },
+      { key: "dermatologyContacts", title: "ASL5 – Contatti Dermatologia", path: "/Home/Contatto.aspx?rid=19" }
     ]
   }
 ];
@@ -1235,7 +1238,81 @@ async function fetchClinicalServiceRoute(intent) {
     answer += "\n\nLe visite dermatologiche cliniche programmate sono indicate con prenotazione CUP. Per verificare quale percorso sia pertinente al singolo caso, è opportuno confrontarsi con il medico curante.\n\nVuoi che ti indichi i recapiti o i passaggi di prenotazione pubblicati da ASL5?";
   }
 
-  return { answer, sources: sources.slice(0, 8), available: true };
+  const contactFormat = value => String(value || "").split(" - ").map(number => number.replace(/^(\\d{4})(\\d+)/, "$1 $2")).join(" e ");
+  const contactPage = intent.id === "psoriasis" || intent.id === "dermatology-general"
+    ? pageText("dermatologyContacts")
+    : intent.id === "urethritis" ? pageText("urologyContacts") : pageText("infectiousContacts");
+  let followUpAnswer = "";
+
+  if (intent.id === "psoriasis" || intent.id === "dermatology-general") {
+    const phototherapy = extractLabelledPhone(contactPage, "Centro di Fototerapia");
+    const clinical = extractLabelledPhone(contactPage, "Ambulatorio dermatologia Clinica");
+    const generalVisitCUP = /visite specialistiche.*prenotazione CUP/i.test(pageText("dermatologyOutpatient"));
+    const psoriasisInternal = /Ambulatorio psoriasi e fototerapia[\\s\\S]{0,180}prenotazione interna/i.test(pageText("dermatologyOutpatient"));
+    const lines = ["Per il percorso Dermatologia ASL5 a Sarzana:"];
+    if (phototherapy) lines.push("Centro di Fototerapia: " + contactFormat(phototherapy) + ".");
+    if (clinical) lines.push("Ambulatorio Dermatologia Clinica: " + contactFormat(clinical) + ".");
+    if (psoriasisInternal) {
+      lines.push("La scheda indica per l'Ambulatorio psoriasi e fototerapia la prenotazione interna: non la presenta come prenotazione CUP diretta.");
+    }
+    if (generalVisitCUP) {
+      lines.push("Per una visita dermatologica clinica programmata, la pagina ASL5 indica il CUP regionale: 010 5383400.");
+    }
+    if (phototherapy) {
+      lines.push("Per sapere come accedere concretamente al percorso interno per psoriasi/fototerapia, puoi chiamare il Centro di Fototerapia e chiedere le modalità di presa in carico.");
+    } else {
+      lines.push("La pagina contatti consultata non ha restituito un recapito diretto del Centro di Fototerapia; puoi chiedere al centralino ASL5 0187 5331.");
+    }
+    followUpAnswer = lines.join("\\n\\n");
+  } else if (intent.id === "sti" || intent.id === "infectious") {
+    const secretary = extractLabelledPhone(contactPage, "Segreteria");
+    const directBooking = /prenotazione diretta presso la segreteria della Struttura/i.test(pageText("infectiousOutpatient"));
+    const lines = ["Per il percorso di Malattie Infettive dell'Ospedale San Bartolomeo di Sarzana:"];
+    if (secretary) lines.push("Segreteria: " + contactFormat(secretary) + ".");
+    if (directBooking) lines.push("Per le visite infettivologiche programmate di utenti esterni, ASL5 indica la prenotazione diretta presso la segreteria della struttura.");
+    if (!secretary) lines.push("La pagina contatti non ha restituito un numero diretto utilizzabile; puoi chiamare il centralino ASL5 0187 5331 e chiedere della segreteria di Malattie Infettive.");
+    followUpAnswer = lines.join("\\n\\n");
+  } else if (intent.id === "urethritis") {
+    const outpatient = pageText("urologyOutpatient");
+    const hasSwab = /Tamponi Uretrali/i.test(outpatient);
+    const hasCUP = /Tamponi Uretrali[\\s\\S]{0,100}prenotazione CUP/i.test(outpatient);
+    const lines = ["Per il percorso Urologia dell'Ospedale San Bartolomeo di Sarzana:"];
+    if (hasSwab) lines.push("La scheda ASL5 elenca i tamponi uretrali tra le prestazioni ambulatoriali.");
+    if (hasCUP) lines.push("La modalità pubblicata per i tamponi uretrali è la prenotazione tramite CUP regionale: 010 5383400.");
+    lines.push("La scheda contatti non pubblica un numero diretto per l'ambulatorio; per informazioni generali puoi usare il centralino ASL5 0187 5331.");
+    followUpAnswer = lines.join("\\n\\n");
+  }
+
+  return { answer, followUpAnswer, sources: sources.slice(0, 8), available: true };
+}
+
+function detectClinicalServiceFollowUp(messages) {
+  if (!Array.isArray(messages) || messages.length < 3) return null;
+  const current = String(messages[messages.length - 1]?.content || "").trim();
+  const normalized = normalizeDirectoryText(current);
+  const lastAssistant = [...messages.slice(0, -1)].reverse()
+    .find(item => item && item.role === "assistant" && typeof item.content === "string");
+  if (!lastAssistant || !/vuoi che ti indichi i recapiti o i passaggi di prenotazione/i.test(lastAssistant.content)) {
+    return null;
+  }
+
+  const affirmative = /^(si|certo|certamente|ok|va bene|volentieri|procedi|vai|si grazie|si per favore|mostrami|dimmi|indicami)(?:\\s+(grazie|per favore|pure))?$/.test(normalized);
+  const negative = /^(no|no grazie|non serve|non occorre|lascia stare|non ora)$/.test(normalized);
+  const asksDetails = /\\b(numero|numeri|telefono|telefoni|recapito|recapiti|contatto|contatti|prenot|come faccio|modalita|orari)\\b/.test(normalized);
+  if (!affirmative && !negative && !asksDetails) return null;
+
+  const previousUserText = messages.slice(0, -1)
+    .filter(item => item && item.role === "user" && typeof item.content === "string")
+    .slice(-4)
+    .map(item => item.content)
+    .join(" ");
+  const intents = matchClinicalServiceIntents(previousUserText);
+  if (!intents.length) return null;
+
+  return {
+    kind: negative ? "decline" : "details",
+    intents
+  };
 }
 
 function isBrugnatoASL5Question(question) {
@@ -1794,7 +1871,56 @@ export default {
     const userQuestion = conversationContext.question;
     const modelConversationMessages = conversationContext.messages;
 
-    const clinicalIntents = matchClinicalServiceIntents(userQuestion);
+    const clinicalFollowUp = detectClinicalServiceFollowUp(messages);
+    if (clinicalFollowUp && clinicalFollowUp.kind === "decline") {
+      return json({
+        answer: "Va bene. Non aggiungo altri recapiti o dettagli di prenotazione. Se ti serviranno, potrai chiedermeli in questa stessa conversazione.",
+        model: "clinical-service-followup-declined",
+        externalSourcesAvailable: false,
+        institutionalSourcesAvailable: false,
+        visitingHoursAvailable: false,
+        leadershipInfoAvailable: false,
+        staffMode: Boolean(staffIdentity),
+        directoryAvailable: false,
+        directoryMatches: 0,
+        publicDirectoryAvailable: false,
+        publicDirectoryMatches: 0,
+        targetedNewsSearch: false,
+        sources: []
+      }, 200, origin);
+    }
+    if (clinicalFollowUp && clinicalFollowUp.kind === "details") {
+      const routes = await Promise.all(clinicalFollowUp.intents.map(fetchClinicalServiceRoute));
+      const availableRoutes = routes.filter(route => route && route.available && route.followUpAnswer);
+      if (availableRoutes.length) {
+        const uniqueSources = [];
+        const seen = new Set();
+        for (const route of availableRoutes) {
+          for (const source of route.sources) {
+            if (seen.has(source.url)) continue;
+            seen.add(source.url);
+            uniqueSources.push(source);
+          }
+        }
+        return json({
+          answer: availableRoutes.map(route => route.followUpAnswer).join("\\n\\n---\\n\\n"),
+          model: "clinical-service-followup",
+          externalSourcesAvailable: false,
+          institutionalSourcesAvailable: true,
+          visitingHoursAvailable: false,
+          leadershipInfoAvailable: false,
+          staffMode: Boolean(staffIdentity),
+          directoryAvailable: false,
+          directoryMatches: 0,
+          publicDirectoryAvailable: false,
+          publicDirectoryMatches: 0,
+          targetedNewsSearch: false,
+          sources: uniqueSources.slice(0, 12)
+        }, 200, origin);
+      }
+    }
+
+    const clinicalIntents = clinicalFollowUp ? [] : matchClinicalServiceIntents(userQuestion);
       if (clinicalIntents.length) {
         const routes = await Promise.all(clinicalIntents.map(fetchClinicalServiceRoute));
         const availableRoutes = routes.filter(route => route && route.available);
