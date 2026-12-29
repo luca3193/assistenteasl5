@@ -628,9 +628,10 @@ function buildLiberaProfessioneAnswer(result) {
     groups.get(key).push(row);
   }
 
+  const documentDateLabel = String(result.documentDate || "").split("-").reverse().join("/");
   const lines = [
     "Ho trovato queste voci nel tariffario ufficiale ASL5 della Libera Professione.",
-    "Documento aggiornato al " + result.documentDate + ".",
+    "Documento aggiornato al " + (documentDateLabel || result.documentDate) + ".",
     "Professionisti distinti trovati: " + groups.size + "."
   ];
   for (const [key, rows] of groups) {
@@ -2591,12 +2592,12 @@ export default {
       ...(visitingInfo ? visitingInfo.sources : []),
       ...(leadershipInfo ? leadershipInfo.sources : []),
       ...(liberaProfessioneAsked ? [{
-        title: "ASL5 – Elenco professionisti, prestazioni e tariffe Libera Professione (agende aperte al 16/11/2026)",
+        title: "ASL5 – Elenco professionisti, prestazioni e tariffe Libera Professione (agende aperte al " + String(LIBERA_PROFESSIONE_DATA?.documentDate || "").split("-").reverse().join("/") + ")",
         url: LIBERA_PROFESSIONE_DATA?.sourceUrl || "https://www.asl5.liguria.it/PerilCittadino/LiberaProfessione.aspx",
         domain: "www.asl5.liguria.it",
         type: "Fonte istituzionale",
         publisher: "ASL5 Spezzino",
-        publishedDate: "16/11/2026",
+        publishedDate: String(LIBERA_PROFESSIONE_DATA?.documentDate || "").split("-").reverse().join("/"),
         description: "Elenco tabellare di professionisti, qualifiche, prestazioni, tariffe, sedi e fasce orarie."
       }, {
         title: "ASL5 – Libera Professione intramoenia: contatti e modalità",
