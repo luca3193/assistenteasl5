@@ -26,6 +26,14 @@ Il documento attualmente integrato è aggiornato al **16/11/2026**. La chat deve
 
 Il workflow dipende dal PDF ufficiale e da `scripts/build_libera_professione_data.py`. Se ASL5 sostituisce il documento con un nuovo URL o una diversa struttura tabellare, aggiornare lo script e verificare il numero di righe estratte prima di distribuire.
 
+## Aggiornamento automatico del tariffario Libera Professione
+
+Il workflow Cloudflare controlla ogni giorno la pagina ufficiale [ASL5 – Libera Professione](https://www.asl5.liguria.it/PerilCittadino/LiberaProfessione.aspx), individua nella tabella Documenti la riga "Elenco dei professionisti esercitanti l'attività di Libera Professione Intramuraria", legge la data di modifica e recupera il collegamento Download effettivo. Non utilizza un URL PDF fissato nel codice.
+
+Quando la data pubblicata è successiva all'ultima versione acquisita, oppure cambia il collegamento del PDF, il workflow scarica il documento, estrae le tabelle e ridistribuisce il Worker con i nuovi dati. La versione acquisita è registrata in `.github/libera-professione-version.json`. Se il documento non viene trovato, il PDF non è valido o l'estrazione risulta incompleta, il deploy viene interrotto per sicurezza e resta attiva la versione precedente.
+
+Il controllo pianificato viene eseguito ogni giorno alle 05:15 UTC (06:15 in Italia durante l'ora solare). Non viene effettuato un deploy se il documento non è cambiato.
+
 ## Pubblicazione su GitHub Pages
 
 Il sito viene pubblicato dal branch `main`, cartella `/ (root)`, tramite **Settings → Pages**.
