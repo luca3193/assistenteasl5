@@ -272,7 +272,7 @@ function isLiberaProfessioneQuestion(question) {
 const LIBERA_PROFESSIONE_STOPWORDS = new Set([
   "chi", "che", "cosa", "come", "dove", "quando", "quanto", "quali", "quale", "qual", "e",
   "sono", "fa", "fanno", "esercita", "esercitano", "lavora", "lavorano",
-  "professionista", "professionisti", "medico", "medici", "dottore", "dottori",
+  "professionista", "professionisti", "medico", "medici", "dottore", "dottori", "dott", "dottor", "dottoressa", "dr", "prof", "professor", "professoressa",
   "prezzo", "prezzi", "costo", "costi", "costa", "costano", "tariffa", "tariffe",
   "piu", "meno", "caro", "cara", "cari", "care", "economico", "economica", "conveniente", "convenienti", "migliore", "migliori",
   "libera", "libero", "professione", "professionale", "intramoenia", "intra",
@@ -509,7 +509,7 @@ function searchLiberaProfessioneRecords(question) {
     sourceUrl: LIBERA_PROFESSIONE_DATA?.sourceUrl || "",
     rowCount: rows.length,
     totalMatches: unique.length,
-    matches: unique.slice(0, 24),
+    matches: unique.slice(0, 36),
     priceSort,
     locationFilter: locationTokens.length ? locationTokens.join(", ") : ""
   };
