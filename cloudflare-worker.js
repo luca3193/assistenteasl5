@@ -1794,7 +1794,7 @@ export default {
     const userQuestion = conversationContext.question;
     const modelConversationMessages = conversationContext.messages;
 
-    if (!staffIdentity) {
+    {
       const clinicalIntents = matchClinicalServiceIntents(userQuestion);
       if (clinicalIntents.length) {
         const routes = await Promise.all(clinicalIntents.map(fetchClinicalServiceRoute));
@@ -1816,7 +1816,7 @@ export default {
             institutionalSourcesAvailable: true,
             visitingHoursAvailable: false,
             leadershipInfoAvailable: false,
-            staffMode: false,
+            staffMode: Boolean(staffIdentity),
             directoryAvailable: false,
             directoryMatches: 0,
             publicDirectoryAvailable: false,
@@ -1832,7 +1832,7 @@ export default {
           institutionalSourcesAvailable: false,
           visitingHoursAvailable: false,
           leadershipInfoAvailable: false,
-          staffMode: false,
+          staffMode: Boolean(staffIdentity),
           directoryAvailable: false,
           directoryMatches: 0,
           publicDirectoryAvailable: false,
@@ -1841,7 +1841,6 @@ export default {
           sources: []
         }, 200, origin);
       }
-    }
 
     if (!staffIdentity && isBrugnatoASL5Question(userQuestion)) {
       const branch = await fetchBrugnatoASL5Info();
