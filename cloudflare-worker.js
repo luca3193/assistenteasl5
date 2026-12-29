@@ -274,7 +274,7 @@ const LIBERA_PROFESSIONE_STOPWORDS = new Set([
   "sono", "fa", "fanno", "esercita", "esercitano", "lavora", "lavorano",
   "professionista", "professionisti", "medico", "medici", "dottore", "dottori",
   "prezzo", "prezzi", "costo", "costi", "costa", "costano", "tariffa", "tariffe",
-  "piu", "meno", "economico", "economica", "conveniente", "convenienti",
+  "piu", "meno", "caro", "cara", "cari", "care", "economico", "economica", "conveniente", "convenienti", "migliore", "migliori",
   "libera", "libero", "professione", "professionale", "intramoenia", "intra",
   "moenia", "alpi", "asl5", "asl", "spezzino", "per", "una", "uno", "un",
   "il", "lo", "la", "i", "gli", "le", "del", "della", "dello", "dei", "delle",
@@ -283,42 +283,168 @@ const LIBERA_PROFESSIONE_STOPWORDS = new Set([
 ]);
 
 const LIBERA_PROFESSIONE_SPECIALTY_PREFIXES = {
-  cardiologia: ["cardiolog"],
-  cardiologo: ["cardiolog"],
-  cardiologi: ["cardiolog"],
-  dermatologia: ["dermatolog"],
-  dermatologo: ["dermatolog"],
-  dermatologi: ["dermatolog"],
-  urologia: ["urolog"],
-  urologo: ["urolog"],
-  urologi: ["urolog"],
-  ortopedia: ["ortoped"],
-  ortopedico: ["ortoped"],
-  ortopedici: ["ortoped"],
-  ginecologia: ["ginecolog"],
-  ginecologo: ["ginecolog"],
-  ginecologi: ["ginecolog"],
-  neurologia: ["neurolog"],
-  neurologo: ["neurolog"],
-  neurologi: ["neurolog"],
-  radiologia: ["radiolog"],
-  radiologo: ["radiolog"],
-  radiologi: ["radiolog"],
-  oculistica: ["oculist", "oftalmolog"],
-  oculista: ["oculist", "oftalmolog"],
-  endocrinologia: ["endocrinolog"],
-  endocrinologo: ["endocrinolog"],
-  psicologia: ["psicolog"],
-  psicologo: ["psicolog"],
-  psicologi: ["psicolog"],
-  pneumologia: ["pneumolog"],
-  pneumologo: ["pneumolog"],
-  pneumologi: ["pneumolog"],
-  ecografia: ["eco"],
-  ecografie: ["eco"],
-  ecocardiogramma: ["ecocardio", "eco"],
-  risonanza: ["rm"],
-  tomografia: ["tc"]
+  "cardiologia": [
+    "cardiolog"
+  ],
+  "cardiologo": [
+    "cardiolog"
+  ],
+  "cardiologi": [
+    "cardiolog"
+  ],
+  "cardiologica": [
+    "cardiolog"
+  ],
+  "cardiologiche": [
+    "cardiolog"
+  ],
+  "dermatologia": [
+    "dermatolog"
+  ],
+  "dermatologo": [
+    "dermatolog"
+  ],
+  "dermatologi": [
+    "dermatolog"
+  ],
+  "dermatologica": [
+    "dermatolog"
+  ],
+  "dermatologiche": [
+    "dermatolog"
+  ],
+  "urologia": [
+    "urolog"
+  ],
+  "urologo": [
+    "urolog"
+  ],
+  "urologi": [
+    "urolog"
+  ],
+  "urologica": [
+    "urolog"
+  ],
+  "urologiche": [
+    "urolog"
+  ],
+  "ortopedia": [
+    "ortoped"
+  ],
+  "ortopedico": [
+    "ortoped"
+  ],
+  "ortopedici": [
+    "ortoped"
+  ],
+  "ortopedica": [
+    "ortoped"
+  ],
+  "ortopediche": [
+    "ortoped"
+  ],
+  "ginecologia": [
+    "ginecolog"
+  ],
+  "ginecologo": [
+    "ginecolog"
+  ],
+  "ginecologi": [
+    "ginecolog"
+  ],
+  "ginecologica": [
+    "ginecolog"
+  ],
+  "ginecologiche": [
+    "ginecolog"
+  ],
+  "neurologia": [
+    "neurolog"
+  ],
+  "neurologo": [
+    "neurolog"
+  ],
+  "neurologi": [
+    "neurolog"
+  ],
+  "neurologica": [
+    "neurolog"
+  ],
+  "neurologiche": [
+    "neurolog"
+  ],
+  "radiologia": [
+    "radiolog"
+  ],
+  "radiologo": [
+    "radiolog"
+  ],
+  "radiologi": [
+    "radiolog"
+  ],
+  "radiologica": [
+    "radiolog"
+  ],
+  "radiologiche": [
+    "radiolog"
+  ],
+  "oculistica": [
+    "oculist",
+    "oftalmolog"
+  ],
+  "oculista": [
+    "oculist",
+    "oftalmolog"
+  ],
+  "endocrinologia": [
+    "endocrinolog"
+  ],
+  "endocrinologo": [
+    "endocrinolog"
+  ],
+  "endocrinologica": [
+    "endocrinolog"
+  ],
+  "psicologia": [
+    "psicolog"
+  ],
+  "psicologo": [
+    "psicolog"
+  ],
+  "psicologi": [
+    "psicolog"
+  ],
+  "psicologica": [
+    "psicolog"
+  ],
+  "pneumologia": [
+    "pneumolog"
+  ],
+  "pneumologo": [
+    "pneumolog"
+  ],
+  "pneumologi": [
+    "pneumolog"
+  ],
+  "pneumologica": [
+    "pneumolog"
+  ],
+  "ecografia": [
+    "eco"
+  ],
+  "ecografie": [
+    "eco"
+  ],
+  "ecocardiogramma": [
+    "ecocardio",
+    "eco"
+  ],
+  "risonanza": [
+    "rm"
+  ],
+  "tomografia": [
+    "tc"
+  ]
 };
 
 function searchLiberaProfessioneRecords(question) {
@@ -335,6 +461,9 @@ function searchLiberaProfessioneRecords(question) {
   const locationTokens = expandedTokens.filter(token =>
     /^(sarzana|spezia|levanto|brugnato|ceparana|bolano|lerici|ameglia|follo|arcola)$/.test(token)
   );
+  const coreTokenGroups = tokens
+    .filter(token => !locationTokens.includes(token))
+    .map(token => [token, ...(LIBERA_PROFESSIONE_SPECIALTY_PREFIXES[token] || [])]);
   const priceSort = /\b(meno caro|piu economico|piu economica|costa meno|prezzo piu basso|tariffa piu bassa|piu conveniente)\b/.test(normalized);
 
   const scored = rows.map(row => {
@@ -342,6 +471,10 @@ function searchLiberaProfessioneRecords(question) {
     const qualification = normalizeDirectoryText(row.qualification);
     const service = normalizeDirectoryText(row.service);
     const location = normalizeDirectoryText(row.location);
+    const searchable = [doctor, qualification, service].join(" ");
+    const allCoreTermsMatch = coreTokenGroups.length > 0 &&
+      coreTokenGroups.every(variants => variants.some(token => searchable.includes(token)));
+    if (!allCoreTermsMatch) return null;
     let score = 0;
     for (const token of expandedTokens) {
       let tokenScore = 0;
