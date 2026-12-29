@@ -99,7 +99,7 @@ class ASL5DocumentPageParser(HTMLParser):
         self._close_row()
 
 
-def fetch_bytes(url: str, accept: str, timeout: int = 60) -> bytes:
+def fetch_bytes(url: str, accept: str, timeout: int = 60) -> tuple[bytes, str]:
     request = Request(
         url,
         headers={
