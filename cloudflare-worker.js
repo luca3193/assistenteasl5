@@ -1794,8 +1794,7 @@ export default {
     const userQuestion = conversationContext.question;
     const modelConversationMessages = conversationContext.messages;
 
-    {
-      const clinicalIntents = matchClinicalServiceIntents(userQuestion);
+    const clinicalIntents = matchClinicalServiceIntents(userQuestion);
       if (clinicalIntents.length) {
         const routes = await Promise.all(clinicalIntents.map(fetchClinicalServiceRoute));
         const availableRoutes = routes.filter(route => route && route.available);
