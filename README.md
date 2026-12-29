@@ -1,4 +1,4 @@
-# Assistente ASL5 2.9.0
+# Assistente ASL5 2.10.0
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -6,7 +6,7 @@ Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e J
 
 - Interfaccia responsive desktop e smartphone.
 - Guida locale con categorie, risposte e collegamenti alle pagine istituzionali ASL5.
-- Chat conversazionale collegata a Cloudflare Workers AI (Gemma 4 26B A4B), con cronologia limitata alla sessione e contesto tratto dalla guida locale.
+- Chat conversazionale collegata a Cloudflare Workers AI (Gemma 4 26B A4B), con continuità del contesto nella sessione, riconoscimento delle risposte brevi e fonti locali selezionate usando anche i passaggi precedenti.
 - Consultazione di feed RSS pubblici (Google News e Il Secolo XIX – La Spezia) senza API key e senza crediti AI Gateway; i link alle notizie utilizzate vengono mostrati nella risposta.
 - Priorità alle fonti istituzionali per procedure e indicazioni operative; testate giornalistiche come fonti secondarie per notizie e contesto.
 - Dettatura vocale, copia e condivisione delle risposte (quando supportate dal browser).
@@ -117,3 +117,11 @@ L'interfaccia mette la chat al centro della schermata. La navigazione per argome
 - Indicatore animato mentre l'assistente sta preparando la risposta.
 - Compositore sticky con fondo sfumato e supporto alle safe-area degli smartphone.
 - Area di scrittura ottimizzata per tastiera mobile e touch.
+
+
+## Conversazione contestuale 2.10.0
+
+- L'assistente interpreta le risposte brevi rispetto all'ultima domanda di chiarimento, mantenendo prestazione, percorso e dettagli già comunicati.
+- La selezione delle schede locali considera anche i messaggi precedenti quando l'assistente ha posto una domanda, così una risposta come “prescrizione medica” resta collegata alla prestazione iniziale.
+- Il contesto conversazionale inviato al Worker comprende fino a 12 messaggi recenti ed è mantenuto soltanto nella sessione aperta; non viene salvato in un archivio personale.
+- Aggiunta la scheda ASL5 per mammografia e screening, che distingue il programma su invito dal percorso con prescrizione e separa il call center screening dai canali CUP.
