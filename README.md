@@ -167,3 +167,8 @@ L'interfaccia mette la chat al centro della schermata. La navigazione per argome
 - La chat mostra separatamente “Fonti istituzionali ASL5” e “Notizie e fonti esterne”. La numerazione dei collegamenti rimane quella usata dalle citazioni [n] nella risposta.
 - Il prompt richiede citazioni nel testo quando una notizia sostiene informazioni su nomine, trasferimenti o cambi di direzione.
 - Le domande combinate su orari e titolari di reparto attivano anche la ricerca giornalistica mirata.
+
+
+### Ricerca numero della Casa della Comunità di Luni
+
+Per una richiesta sul numero della Casa della Comunità Spoke di Luni, il Worker consulta la scheda istituzionale specifica e risponde in modo deterministico. La scheda ASL5 indica l'indirizzo Via della Madonnina 101 e gli orari, ma non pubblica un recapito telefonico diretto; in questo caso l'assistente fornisce soltanto il recapito generale aziendale riportato dal sito (0187 5331), distinguendolo dal numero diretto della sede. Le domande complete su una nuova struttura o servizio non vengono mescolate automaticamente con richieste precedenti: il contesto viene ricostruito soltanto per risposte brevi di chiarimento.
