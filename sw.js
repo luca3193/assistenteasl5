@@ -1,7 +1,7 @@
 'use strict';
-const CACHE_NAME = 'assistente-asl5-v2.11.0';
+const CACHE_NAME = 'assistente-asl5-v2.11.1';
 const APP_SHELL = [
-  './', './index.html', './style.css', './script.js?v=2.11.0', './manifest.webmanifest',
+  './', './index.html', './style.css', './script.js?v=2.11.1', './manifest.webmanifest',
   './assets/icon.svg'
 ];
 self.addEventListener('install', event => {
