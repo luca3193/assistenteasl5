@@ -375,6 +375,11 @@ function shouldStartNewTopic(question) {
     (!assistantAskedClarification && (completeNewServiceQuestion || explicitFacilityAtNewLocation));
 }
 
+function isLiberaProfessioneCatalogSearch(question) {
+  const query = normalize(question);
+  return /\b(chi|quali|quale|quanti|quanto|professionist[ai]|specialist[ai]|medic[oi]|dottor[ei]|otorin[oi]|torin[oi]|otorinolaringoiatr[ei]|orl|prezz[oi]|tariff[ae]|cost[oi]|costa|prestazion[ei]|visite?|esam[ei]|esercita|esercitano|lavora|lavorano)\b/.test(query);
+}
+
 function findDedicatedServiceAnswer(question) {
   const query = normalize(question);
   const explicitALPI = ['libera professione', 'libero professionale', 'intramoenia', 'intra moenia', 'alpi']
@@ -383,11 +388,9 @@ function findDedicatedServiceAnswer(question) {
     ['visita', 'visite', 'esami', 'prestazioni'].some(term => query.includes(term));
   if (!explicitALPI && !paidPrestations) return null;
 
-  // Le domande esplorative devono arrivare al Worker: qui si trova il tariffario
-  // con professionisti, prestazioni, prezzi, sedi e agende aperte.
-  const asksForProfessionalsOrPrices =
-    /\b(chi|che|quali|quale|quanti|quanto|professionist[ai]|specialist[ai]|medic[oi]|dottor[ei]|otorin[oi]|otorinolaringoiatr[ei]|orl|prezz[oi]|tariff[ae]|cost[oi]|costa|prestazion[ei]|visite?|esam[ei]|esercita|esercitano|lavora|lavorano)\b/.test(query);
-  if (asksForProfessionalsOrPrices) return null;
+  // Le domande esplorative devono arrivare al Worker, dove viene consultato
+  // il tariffario ufficiale con professionisti, prestazioni, prezzi e sedi.
+  if (isLiberaProfessioneCatalogSearch(query)) return null;
 
   // La guida locale resta utile per le richieste generiche di contatto e accesso.
   return KNOWLEDGE_BASE.find(item => item.id === 'libera-professione') || null;
@@ -408,8 +411,15 @@ function findAnswer(question) {
     }
     return { item, score };
   }).sort((a, b) => b.score - a.score);
+
+  // Se l'AI non risponde, non sostituire una ricerca nominativa/tariffaria
+  // con la sola scheda generica che contiene telefono ed email.
+  if (ranked[0]?.item?.id === 'libera-professione' && isLiberaProfessioneCatalogSearch(query)) {
+    return null;
+  }
   return ranked[0] && ranked[0].score >= 3 ? ranked[0].item : null;
 }
+
 
 function addMessageTime(target) {
   const stamp = document.createElement('span');
