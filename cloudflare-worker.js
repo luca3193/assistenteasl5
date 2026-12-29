@@ -720,7 +720,8 @@ function isPublicDirectoryLookupQuestion(question) {
   if (/\b(nome|nominativo|chi|personale|cellulare|mobile|elenco|responsabile|direttore|direttrice|primario|primaria|coordinatore|coordinatrice)\b/.test(q)) {
     return false;
   }
-  return /\b(numero|numeri|telefono|telefonare|contatto|contatti|interno|interni|breve|brevi|reparto|reparti|ambulatorio|ufficio|segreteria|centralino|servizio|sede|chiamare)\b/.test(q);
+  const hasExtension = /\b[2-5]\d{3}\b/.test(q);
+  return hasExtension || /\b(numero|numeri|telefono|telefonare|contatto|contatti|interno|interni|breve|brevi|reparto|reparti|ambulatorio|ufficio|segreteria|centralino|servizio|sede|chiamare)\b/.test(q);
 }
 
 async function searchPublicDirectory(env, question) {
@@ -767,6 +768,10 @@ async function searchPublicDirectory(env, question) {
       };
       const haystack = Object.values(fields).join(" ");
       let score = 0;
+      const requestedExtensions = query.match(/\b[2-5]\d{3}\b/g) || [];
+      const recordExtensions = [record.number, record.shortSP, record.shortSZ]
+        .map(value => String(value || "").replace(/\D/g, ""));
+      if (requestedExtensions.some(extension => recordExtensions.includes(extension))) score += 15;
       for (const token of tokens) {
         if (fields.unit.includes(token)) score += 5;
         if (fields.fn.includes(token)) score += 5;
