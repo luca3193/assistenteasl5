@@ -584,14 +584,24 @@ function buildLiberaProfessioneContext(result) {
     lines.push("Corrispondenze trovate: " + result.totalMatches + "; righe riportate qui: " + result.matches.length + ".");
     if (result.locationFilter) lines.push("Filtro sede applicato: " + result.locationFilter + ".");
     if (result.totalMatches > result.matches.length) lines.push("L'elenco è parziale: non presentare i risultati riportati come elenco completo.");
-    lines.push("RIGHE TARIFFARIO (campi separati da |, prezzo in euro):");
+    const byProfessional = new Map();
     for (const item of result.matches) {
       const row = item.row;
-      lines.push([
-        row.doctor, row.qualification, row.service,
-        "€" + row.price, row.location, row.day,
-        row.start + "-" + row.end, "pagina PDF " + row.page
-      ].join(" | "));
+      const key = row.doctor + "|" + row.qualification;
+      if (!byProfessional.has(key)) byProfessional.set(key, []);
+      byProfessional.get(key).push(row);
+    }
+    lines.push("PROFESSIONISTI DISTINTI TROVATI: " + byProfessional.size + ".");
+    lines.push("RIGHE TARIFFARIO RAGGRUPPATE PER PROFESSIONISTA (campi separati da |, tariffa in euro):");
+    for (const [key, professionalRows] of byProfessional) {
+      const [doctor, qualification] = key.split("|");
+      lines.push("PROFESSIONISTA: " + doctor + " — " + qualification + ".");
+      for (const row of professionalRows) {
+        lines.push([
+          row.service, "€" + row.price, row.location, row.day,
+          row.start + "-" + row.end, "pagina PDF " + row.page
+        ].join(" | "));
+      }
     }
   }
   lines.push("Per domande su costo minimo/massimo confronta soltanto righe della stessa prestazione e chiarisci eventuali differenze di sede o professionista. Se manca una corrispondenza specifica, chiedi un dettaglio.");
