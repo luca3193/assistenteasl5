@@ -805,7 +805,9 @@ function normalizeDirectoryRecord(value) {
     function: cleanDirectoryField(value.function || value.funzione || value.ruolo || value.contatto),
     surname: cleanDirectoryField(value.surname || value.cognome),
     firstName: cleanDirectoryField(value.firstName || value.nome),
-    name: cleanDirectoryField(value.name || value.nominativo || [value.cognome, value.nome].filter(Boolean).join(" ")),
+    name: cleanDirectoryField(value.name || value.nominativo ||
+      [value.surname || value.cognome, value.firstName || value.nome].filter(Boolean).join(" ")),
+    sourcePage: cleanDirectoryField(value.sourcePage || value.page, 12),
     number: cleanDirectoryField(value.number || value.numero || value.interno, 80),
     shortSP: cleanDirectoryField(value.shortSP || value.breveSP || value.breve_sp, 40),
     shortSZ: cleanDirectoryField(value.shortSZ || value.breveSZ || value.breve_sz, 40),
@@ -827,10 +829,7 @@ async function searchInternalDirectory(env, question) {
     return { configured: false, updatedAt: "", records: [] };
   }
   try {
-    const storedObject = await env.ASL5_DIRECTORY.get("directory.json");
-    if (!storedObject) return { configured: true, updatedAt: "", records: [] };
-    const stored = typeof storedObject === "string" ? storedObject :
-      (typeof storedObject.text === "function" ? await storedObject.text() : "");
+    const stored = await env.ASL5_DIRECTORY.get("directory:v1");
     if (!stored) return { configured: true, updatedAt: "", records: [] };
     const payload = JSON.parse(stored);
     const allRecords = Array.isArray(payload) ? payload : payload.records;
@@ -893,7 +892,8 @@ function formatDirectoryContext(result) {
       record.shortSZ ? "Breve SZ: " + record.shortSZ : "",
       record.category ? "Categoria: " + record.category : "",
       record.site ? "Sede: " + record.site : "",
-      record.address ? "Indirizzo: " + record.address : ""
+      record.address ? "Indirizzo: " + record.address : "",
+      record.sourcePage ? "Pagina PDF: " + record.sourcePage : ""
     ].filter(Boolean);
     return "Voce " + (index + 1) + ":\n" + fields.join("\n");
   });
@@ -932,10 +932,7 @@ async function importInternalDirectory(request, env, origin, identity) {
     source: cleanDirectoryField((body && body.source) || "Rubrica interna ASL5", 160),
     records
   };
-  await env.ASL5_DIRECTORY.put("directory.json", JSON.stringify(payload), {
-    httpMetadata: { contentType: "application/json; charset=utf-8" },
-    customMetadata: { updatedAt: payload.updatedAt, source: payload.source }
-  });
+  await env.ASL5_DIRECTORY.put("directory:v1", JSON.stringify(payload));
   return json({ success: true, imported: records.length, updatedAt: payload.updatedAt }, 200, origin);
 }
 
@@ -948,12 +945,11 @@ async function uploadInternalDirectoryPdf(request, env, origin, identity) {
     return json({ error: "Invia il documento in formato PDF." }, 415, origin);
   }
   const bytes = await request.arrayBuffer();
-  if (!bytes.byteLength || bytes.byteLength > 20 * 1024 * 1024) {
-    return json({ error: "Il PDF è vuoto o supera il limite di 20 MB." }, 413, origin);
+  if (!bytes.byteLength || bytes.byteLength > 24 * 1024 * 1024) {
+    return json({ error: "Il PDF è vuoto o supera il limite di 24 MiB previsto per questa importazione." }, 413, origin);
   }
   await env.ASL5_DIRECTORY.put("directory-source.pdf", bytes, {
-    httpMetadata: { contentType: "application/pdf" },
-    customMetadata: {
+    metadata: {
       uploadedAt: new Date().toISOString(),
       uploadedBy: cleanDirectoryField(identity.email || "rete-aziendale", 120)
     }
@@ -1118,10 +1114,7 @@ export default {
         return json({ configured: false, count: 0 }, 200, origin || "https://luca3193.github.io");
       }
       try {
-        const storedObject = await env.ASL5_DIRECTORY.get("directory.json");
-        const stored = storedObject
-          ? (typeof storedObject === "string" ? storedObject : await storedObject.text())
-          : "";
+        const stored = await env.ASL5_DIRECTORY.get("directory:v1");
         const data = stored ? JSON.parse(stored) : null;
         const records = Array.isArray(data) ? data : (data && Array.isArray(data.records) ? data.records : []);
         return json({
