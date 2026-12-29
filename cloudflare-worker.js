@@ -236,9 +236,10 @@ const ASL5_CONTEXT_LOCALITIES = [
 const ASL5_CONTEXT_SUBJECTS = [
   "geriatria", "diabetologia", "diabetico", "diabetica", "cardiologia",
   "gastroenterologia", "nefrologia", "neurologia", "pneumologia",
-  "urologia", "uretrite", "uretriti", "urethritis", "psoriasi", "sifilide",
-  "gonorrea", "clamidia", "chlamydia", "herpes genitale", "condilomi",
-  "infezioni sessualmente trasmesse", "ist", "vitiligine", "dermatite",
+  "urologia", "uretrite", "uretriti", "urethritis", "uritre", "urtre",
+  "psoriasi", "sifilide", "gonorrea", "clamidia", "chlamydia",
+  "herpes genitale", "condilomi", "infezioni sessualmente trasmesse",
+  "epatite", "toxoplasmosi", "ist", "vitiligine", "dermatite",
   "eczema", "acne", "melanoma", "radiologia", "dermatologia",
   "malattie infettive", "ostetricia", "ginecologia", "otorinolaringoiatria",
   "rianimazione", "casa della comunita", "casa di comunita",
@@ -1039,7 +1040,8 @@ const CLINICAL_SERVICE_INTENTS = [
     aliases: [
       "sifilide", "sifilide primaria", "sifilide secondaria", "sifilide latente",
       "lue", "treponema pallidum", "gonorrea", "clamidia", "chlamydia",
-      "herpes genitale", "hiv", "hpv", "condilomi", "infezione sessualmente trasmessa",
+      "herpes genitale", "hiv", "hpv", "condilomi", "epatite", "epatite b",
+      "epatite c", "toxoplasmosi", "infezione sessualmente trasmessa",
       "infezioni sessualmente trasmesse", "malattia sessualmente trasmessa",
       "malattie sessualmente trasmesse", "ist"
     ],
@@ -1055,7 +1057,7 @@ const CLINICAL_SERVICE_INTENTS = [
   {
     id: "urethritis",
     label: "uretrite",
-    aliases: ["uretrite", "uretriti", "urethritis", "uritre", "uretra infiammata", "infezione uretrale"],
+    aliases: ["uretrite", "uretriti", "urethritis", "uritre", "urtre", "uretra infiammata", "infezione uretrale"],
     pages: [
       { key: "urology", title: "ASL5 – Urologia", path: "/Home/SpecialitaServizi/Reparto.aspx?rid=67" },
       { key: "urologyOutpatient", title: "ASL5 – Urologia, ambulatori e tamponi uretrali", path: "/Home/SpecialitaServizi/Reparto/Profili.aspx?lid=3&rid=67" },
