@@ -1,4 +1,4 @@
-# Assistente ASL5 2.12.7
+# Assistente ASL5 2.12.8
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -10,7 +10,7 @@ Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e J
 - Le richieste su professionisti, specialità, prestazioni e prezzi della Libera Professione vengono inoltrate al motore AI e al tariffario ufficiale; la scheda locale resta dedicata ai recapiti generali.
 - Consultazione di feed RSS pubblici (Google News e Il Secolo XIX – La Spezia) senza API key e senza crediti AI Gateway; i link alle notizie utilizzate vengono mostrati nella risposta.
 - Priorità alle fonti istituzionali per procedure e indicazioni operative; testate giornalistiche come fonti secondarie per notizie e contesto.
-- Contesto organizzativo ricavato dal Piano Organizzativo Aziendale ASL5 (aggiornamento febbraio 2025), passato al modello solo per domande sull'organigramma e sulle afferenze; non crea una schermata o un elenco consultabile.\n- Dettatura vocale, copia e condivisione dell'intera conversazione, con messaggi di utente e assistente nell'ordine corretto (quando supportate dal browser).
+- Contesto organizzativo ricavato dal Piano Organizzativo Aziendale ASL5 (aggiornamento febbraio 2025), passato al modello solo per domande sull'organigramma e sulle afferenze; non crea una schermata o un elenco consultabile.\n- Dettatura vocale progressiva in italiano: visualizza il testo mentre parli, consente di interrompere e riprendere l'ascolto, aggiunge la voce al testo già scritto e lascia manuale l'invio della domanda. La compatibilità dipende dal browser. Copia e condivisione dell'intera conversazione restano disponibili.
 - Scheda e risposta deterministica per la Libera Professione intramoenia: numero dedicato 0187 604888, orari, e-mail e sportelli ASL5.
 - Installazione come PWA e cache offline dell'interfaccia.
 - Pulsante nell’app installata per controllare gli aggiornamenti del service worker e applicarli senza disinstallare/reinstallare la PWA.
@@ -95,6 +95,8 @@ L'indice contiene 2.813 righe estratte automaticamente dalle 69 pagine del PDF; 
 Per i contatti restituiti dal percorso pubblico, il Worker converte gli interni di quattro cifre secondo queste regole: `2xxx` diventa `0187604` + le ultime tre cifre (esempio `2582` → `0187604582`); `3xxx`, `4xxx` e `5xxx` diventano `018753` + l'interno completo (esempi `3310` → `0187533310`, `4132` → `0187534132`, `5403` → `0187535403`). Gli altri formati non vengono esposti come numeri pubblici. La ricerca pubblica richiede una corrispondenza con il reparto/funzione o con un interno esatto: la sola coincidenza della sede (ad esempio “Sarzana”) non basta a selezionare un contatto. Per richieste sul Centro Antidiabetico di Sarzana, il Worker incrocia la voce “Infermeria CAD” del PDF con la pagina ASL5 “Malattie Endocrine e Metaboliche”: quando i dati coincidono, presenta il recapito diretto del servizio 0187 604712 separandolo dal centralino generale dell'Ospedale San Bartolomeo 0187 5331. Non riutilizza numeri comparsi nelle risposte precedenti. Per le richieste di recapito diretto di un reparto, il Worker identifica la scheda nella rubrica pubblica ASL5, legge la riga “Reparto” della pagina ufficiale e confronta i numeri con le estensioni convertite dalle voci pertinenti del PDF privato. Le abbreviazioni telefoniche (ad esempio “/ 838”) vengono completate solo quando la pagina riporta anche un numero principale da cui ricavare il prefisso. Il riscontro con il PDF viene dichiarato solo per i numeri effettivamente coincidenti. Le risposte brevi di chiarimento, come una sede o la parola “reparto”, vengono unite alle precedenti domande dell'utente per mantenere il contesto della ricerca.
 
 ## Privacy e limiti
+
+La dettatura usa l'API di riconoscimento vocale del browser. A seconda del browser, l'audio potrebbe essere elaborato da un servizio remoto del fornitore del browser; non viene inviato come audio al Worker ASL5. Al Worker viene trasmesso il testo riconosciuto soltanto quando l'utente preme Invia. La dettatura può non essere disponibile offline e varia in base al browser e ai suoi permessi.
 
 Il progetto è indipendente e non è affiliato, approvato né gestito da ASL 5 Spezzino. Non sostituisce i canali ufficiali, le indicazioni del personale sanitario o i servizi di emergenza.
 
