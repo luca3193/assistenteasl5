@@ -255,7 +255,7 @@ function extractDepartmentDirectory(html, question) {
   const generic = new Set([
     "asl", "reparto", "reparti", "orario", "orari", "visita", "visite",
     "degente", "degenti", "parente", "parenti", "ospedale", "ospedali",
-    "sant", "andrea", "san", "bartolomeo", "nicol", "levanto",
+    "sant", "andrea", "san", "bartolomeo", "nicol", "levanto", "sarzana", "spezia",
     "giorno", "giorni", "feriale", "festivo", "posso", "vedere", "trovare",
     "andare", "visitar", "mio", "mia", "padre", "madre", "nonno", "nonna",
     "paziente", "ricoverato", "ricoverata", "la", "della", "del", "di", "al"
@@ -347,7 +347,7 @@ function extractDepartmentContacts(text) {
   for (const line of lines) {
     for (const [label, pattern, priority] of roles) {
       if (!pattern.test(line)) continue;
-      const numbers = [...line.matchAll(/(?:\+39[\s./-]?)?(0\d{1,3}(?:[\s./-]?\d){4,7})/g)]
+      const numbers = [...line.matchAll(/(?:\+39[\s./-]?)?(0\d{1,3}(?:[\s./]?\d){4,7})/g)]
         .map(item => item[1].replace(/\D/g, ""))
         .filter(number => number.length >= 8 && number.length <= 11);
       for (const number of numbers) {
