@@ -39,100 +39,83 @@
     </header>
 
     <main class="app-main">
-      <aside class="sidebar" aria-label="Categorie di informazioni">
-        <div class="sidebar-heading">Esplora i servizi</div>
-        <nav class="category-list">
-          <button class="category-button active" type="button" data-question="Prenotazioni e CUP"><span class="category-icon">▦</span><span>Prenotazioni e CUP</span><span class="category-arrow">›</span></button>
-          <button class="category-button" type="button" data-question="Ticket e pagamenti"><span class="category-icon">€</span><span>Ticket e pagamenti</span><span class="category-arrow">›</span></button>
-          <button class="category-button" type="button" data-question="Esenzione ticket"><span class="category-icon">✓</span><span>Esenzioni</span><span class="category-arrow">›</span></button>
-          <button class="category-button" type="button" data-question="Ospedali e sedi"><span class="category-icon">＋</span><span>Ospedali e sedi</span><span class="category-arrow">›</span></button>
-          <button class="category-button" type="button" data-question="Case della Comunità"><span class="category-icon">⌂</span><span>Case della Comunità</span><span class="category-arrow">›</span></button>
-          <button class="category-button" type="button" data-question="Modulistica ASL5"><span class="category-icon">▤</span><span>Modulistica</span><span class="category-arrow">›</span></button>
-          <button class="category-button" type="button" data-question="Medici e pediatri"><span class="category-icon">♧</span><span>Medici e pediatri</span><span class="category-arrow">›</span></button>
-          <button class="category-button" type="button" data-question="Recupero prestazioni e liste d'attesa"><span class="category-icon">◷</span><span>Liste d'attesa</span><span class="category-arrow">›</span></button>
-        </nav>
-        <div class="sidebar-note">
-          <span class="note-icon">i</span>
-          <div><strong>Informazioni e fonti</strong><p>Le risposte sono orientative e rimandano alle pagine ufficiali ASL5.</p><a href="https://www.asl5.liguria.it/PerilCittadino.aspx" target="_blank" rel="noopener noreferrer">Per il Cittadino ↗</a></div>
-        </div>
-        <div class="sidebar-footer">Assistente ASL5 · versione 2.7.1</div>
-      </aside>
-
-      <section class="workspace" aria-label="Assistente informativo">
-        <div class="welcome-row">
-          <div>
-            <div class="eyebrow">AREA SOCIOSANITARIA LOCALE N. 5</div>
-            <h1>Come possiamo aiutarti?</h1>
-            <p class="welcome-copy">Trova indicazioni pratiche su prenotazioni, sedi, servizi e modulistica. Le risposte includono sempre il collegamento alla fonte istituzionale.</p>
-          </div>
-          <div class="date-chip"><span class="date-dot"></span> Informazioni consultabili online</div>
-        </div>
-
-        <div class="quick-grid" aria-label="Domande frequenti">
-          <button class="quick-card" type="button" data-question="Come posso prenotare una visita o un esame?"><span class="quick-icon mint">▦</span><span><strong>Prenotare una visita</strong><small>CUP, telefono e sportelli</small></span><span class="quick-chevron">↗</span></button>
-          <button class="quick-card" type="button" data-question="Come posso disdire un appuntamento?"><span class="quick-icon peach">↶</span><span><strong>Disdire un appuntamento</strong><small>Tempi e modalità</small></span><span class="quick-chevron">↗</span></button>
-          <button class="quick-card" type="button" data-question="Dove trovo gli ospedali ASL5?"><span class="quick-icon blue">＋</span><span><strong>Ospedali e sedi</strong><small>La Spezia, Sarzana, Levanto</small></span><span class="quick-chevron">↗</span></button>
-        </div>
-
-        <section class="chat-card" aria-label="Conversazione">
-          <div class="chat-header">
-            <div class="assistant-avatar" aria-hidden="true"><img src="assets/icon.svg" alt=""></div>
-            <div class="chat-heading"><strong>Assistente informativo</strong><small id="assistantStatus">Ricerca nella guida locale</small></div>
-            <button class="text-button" id="clearChat" type="button" title="Cancella la conversazione">Nuova conversazione</button>
-          </div>
-          <div class="chat-panel" id="chatPanel" role="log" aria-live="polite" aria-relevant="additions text">
-            <article class="message message-assistant welcome-message">
-              <div class="message-bubble">
-                <div class="message-kicker">BENVENUTO</div>
-                <h2>Ciao! Sono qui per orientarti nei servizi ASL5.</h2>
-                <p>Puoi scrivere una domanda, ad esempio <button class="inline-prompt" type="button" data-question="Qual è il numero per prenotare al CUP?">«Qual è il numero del CUP?»</button> oppure scegliere una categoria dal menu.</p>
-              </div>
-            </article>
-          </div>
-          <div class="chat-compose">
-            <form class="input-bar" id="questionForm">
-              <button class="icon-button" id="micButton" type="button" aria-label="Dettatura vocale" title="Dettatura vocale">⌁</button>
-              <label class="sr-only" for="questionInput">Scrivi una domanda</label>
-              <input type="text" id="questionInput" placeholder="Scrivi una domanda sui servizi ASL5…" autocomplete="off" maxlength="500">
-              <button class="primary-button" id="sendButton" type="submit"><span>Invia</span><span aria-hidden="true">➤</span></button>
-            </form>
-            <div class="helper-actions">
-              <span>Non inserire dati sanitari o personali.</span>
-              <div><button class="helper-button" id="copyLast" type="button" disabled>Copia risposta</button><button class="helper-button" id="shareLast" type="button" disabled>Condividi</button></div>
+          <section class="workspace" aria-label="Assistente informativo">
+            <div class="workspace-intro">
+              <div class="eyebrow">ASSISTENTE ASL5</div>
+              <h1>Chiedimi quello che ti serve.</h1>
+              <p>Esami, reparti, orari di visita, prenotazioni e informazioni sui servizi.</p>
             </div>
-          </div>
-        </section>
-        <p class="workspace-footnote">Le informazioni operative possono cambiare: controlla sempre la pagina ufficiale prima di recarti allo sportello o effettuare una chiamata.</p>
-      </section>
-
-      <aside class="right-rail" aria-label="Collegamenti rapidi e contatti">
-        <section class="rail-card contact-card">
-          <div class="rail-eyebrow">CONTATTO PRINCIPALE</div>
-          <div class="contact-symbol">☎</div>
-          <h2>Centralino ASL5</h2>
-          <a class="phone-number" href="tel:+3901875331">0187 5331</a>
-          <p>Recapito istituzionale generale dell'Azienda.</p>
-          <a class="rail-link" href="https://www.asl5.liguria.it/PerilCittadino.aspx" target="_blank" rel="noopener noreferrer">Altri contatti ufficiali <span>↗</span></a>
-        </section>
-        <section class="rail-card cup-card">
-          <div class="rail-eyebrow">PRENOTAZIONI</div>
-          <h2>Numero unico CUP</h2>
-          <a class="phone-number" href="tel:0105383400">010 5383400</a>
-          <div class="hours-line"><span class="hours-dot"></span> Lunedì–venerdì, 8:00–18:00</div>
-          <a class="rail-link" href="https://www.asl5.liguria.it/PerilCittadino/Prenotazioniticketesenzioni/Modalit%C3%A0prenotazione-punticup.aspx" target="_blank" rel="noopener noreferrer">Modalità di prenotazione <span>↗</span></a>
-        </section>
-        <section class="rail-card links-card">
-          <div class="rail-eyebrow">LINK UTILI</div>
-          <a href="https://www.asl5.liguria.it/PerilCittadino.aspx" target="_blank" rel="noopener noreferrer"><span class="link-icon">◎</span> Per il Cittadino <span class="rail-arrow">↗</span></a>
-          <a href="https://www.asl5.liguria.it/Istituzionali/Modulistica.aspx" target="_blank" rel="noopener noreferrer"><span class="link-icon">▤</span> Modulistica aziendale <span class="rail-arrow">↗</span></a>
-          <a href="https://www.asl5.liguria.it/PerilCittadino/Ospedale.aspx" target="_blank" rel="noopener noreferrer"><span class="link-icon">＋</span> Presidio ospedaliero <span class="rail-arrow">↗</span></a>
-        </section>
-        <div class="safety-note"><strong>Emergenza sanitaria?</strong><p>Per un pericolo immediato o un'emergenza, chiama il 112 o il numero di emergenza indicato dalle autorità.</p></div>
-      </aside>
-    </main>
+    
+            <section class="chat-card" aria-label="Conversazione">
+              <div class="chat-header">
+                <div class="assistant-avatar" aria-hidden="true"><img src="assets/icon.svg" alt=""></div>
+                <div class="chat-heading"><strong>Assistente informativo</strong><small id="assistantStatus">Ricerca nella guida locale</small></div>
+                <button class="text-button" id="clearChat" type="button" title="Cancella la conversazione">Nuova conversazione</button>
+              </div>
+              <div class="chat-panel" id="chatPanel" role="log" aria-live="polite" aria-relevant="additions text">
+                <article class="message message-assistant welcome-message">
+                  <div class="message-bubble">
+                    <div class="message-kicker">BENVENUTO</div>
+                    <h2>Ciao! Cosa ti serve?</h2>
+                    <p>Scrivimi pure: posso aiutarti con esami, reparti, orari di visita, prenotazioni e servizi.</p>
+                  </div>
+                </article>
+              </div>
+              <div class="chat-compose">
+                <form class="input-bar" id="questionForm">
+                  <button class="icon-button" id="micButton" type="button" aria-label="Dettatura vocale" title="Dettatura vocale">⌁</button>
+                  <label class="sr-only" for="questionInput">Scrivi una domanda</label>
+                  <input type="text" id="questionInput" placeholder="Scrivi una domanda sui servizi ASL5…" autocomplete="off" maxlength="500">
+                  <button class="primary-button" id="sendButton" type="submit"><span>Invia</span><span aria-hidden="true">➤</span></button>
+                </form>
+                <div class="helper-actions">
+                  <span>Non inserire dati sanitari o personali.</span>
+                  <div><button class="helper-button" id="copyLast" type="button" disabled>Copia risposta</button><button class="helper-button" id="shareLast" type="button" disabled>Condividi</button></div>
+                </div>
+              </div>
+            </section>
+    
+            <p class="workspace-footnote">Non inserire dati sanitari o personali. Per informazioni operative, verifica sempre la pagina ufficiale.</p>
+    
+            <details class="utility-panel">
+              <summary>
+                <span class="utility-summary-title">Altre informazioni</span>
+                <span class="utility-summary-note">Categorie, numeri utili e collegamenti</span>
+                <span class="utility-summary-chevron" aria-hidden="true">⌄</span>
+              </summary>
+              <div class="utility-grid">
+                <section class="utility-section">
+                  <h2>Esplora per argomento</h2>
+                  <nav class="category-list">
+              <button class="category-button active" type="button" data-question="Prenotazioni e CUP"><span class="category-icon">▦</span><span>Prenotazioni e CUP</span><span class="category-arrow">›</span></button>
+              <button class="category-button" type="button" data-question="Ticket e pagamenti"><span class="category-icon">€</span><span>Ticket e pagamenti</span><span class="category-arrow">›</span></button>
+              <button class="category-button" type="button" data-question="Esenzione ticket"><span class="category-icon">✓</span><span>Esenzioni</span><span class="category-arrow">›</span></button>
+              <button class="category-button" type="button" data-question="Ospedali e sedi"><span class="category-icon">＋</span><span>Ospedali e sedi</span><span class="category-arrow">›</span></button>
+              <button class="category-button" type="button" data-question="Case della Comunità"><span class="category-icon">⌂</span><span>Case della Comunità</span><span class="category-arrow">›</span></button>
+              <button class="category-button" type="button" data-question="Modulistica ASL5"><span class="category-icon">▤</span><span>Modulistica</span><span class="category-arrow">›</span></button>
+              <button class="category-button" type="button" data-question="Medici e pediatri"><span class="category-icon">♧</span><span>Medici e pediatri</span><span class="category-arrow">›</span></button>
+              <button class="category-button" type="button" data-question="Recupero prestazioni e liste d'attesa"><span class="category-icon">◷</span><span>Liste d'attesa</span><span class="category-arrow">›</span></button>
+            </nav>
+                </section>
+                <section class="utility-section">
+                  <h2>Numeri utili</h2>
+                  <a class="utility-phone" href="tel:+3901875331"><span>Centralino ASL5</span><strong>0187 5331</strong></a>
+                  <a class="utility-phone" href="tel:0105383400"><span>Numero unico CUP</span><strong>010 5383400</strong><small>Lunedì–venerdì, 8:00–18:00</small></a>
+                </section>
+                <section class="utility-section">
+                  <h2>Collegamenti rapidi</h2>
+                  <a class="utility-link" href="https://www.asl5.liguria.it/PerilCittadino.aspx" target="_blank" rel="noopener noreferrer">Per il Cittadino <span>↗</span></a>
+                  <a class="utility-link" href="https://www.asl5.liguria.it/Istituzionali/Modulistica.aspx" target="_blank" rel="noopener noreferrer">Modulistica aziendale <span>↗</span></a>
+                  <a class="utility-link" href="https://www.asl5.liguria.it/PerilCittadino/Ospedale.aspx" target="_blank" rel="noopener noreferrer">Ospedali e sedi <span>↗</span></a>
+                  <div class="utility-emergency"><strong>Emergenza?</strong> Per un pericolo immediato chiama il 112.</div>
+                </section>
+              </div>
+            </details>
+          </section>
+        </main>
     <footer class="app-footer"><span>Assistente ASL5 by luca3193 · progetto indipendente e non affiliato all'Azienda</span><a href="https://www.asl5.liguria.it/" target="_blank" rel="noopener noreferrer">Visita asl5.liguria.it ↗</a></footer>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=2.7.1" defer></script>
+  <script src="script.js?v=2.8.0" defer></script>
 </body>
 </html>
