@@ -2035,11 +2035,19 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/") {
+      const tariffRows = Array.isArray(LIBERA_PROFESSIONE_DATA?.rows)
+        ? LIBERA_PROFESSIONE_DATA.rows.length
+        : 0;
       return json({
         name: "Assistente ASL5 AI",
         status: "online",
         endpoint: "POST /chat",
-        staffEndpoint: "POST /staff/chat"
+        staffEndpoint: "POST /staff/chat",
+        liberaProfessioneTariffario: {
+          available: tariffRows > 0,
+          documentDate: LIBERA_PROFESSIONE_DATA?.documentDate || "",
+          records: tariffRows
+        }
       }, 200, ALLOWED_ORIGINS.has(origin) ? origin : "https://luca3193.github.io");
     }
 
