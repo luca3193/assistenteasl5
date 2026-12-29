@@ -619,6 +619,7 @@ REGOLE OBBLIGATORIE:
 5. Se le fonti non contengono una risposta affidabile, dillo chiaramente e indica il canale istituzionale più pertinente.
 6. Per notizie recenti, distingui sempre la data di pubblicazione dalla data in cui è avvenuto il fatto, se entrambe sono disponibili. Non definire "recente" un articolo senza riscontro temporale.
 7. Usa citazioni numerate [1], [2] riferendoti esclusivamente alle fonti numerate effettivamente fornite nel contesto, comprese le pagine istituzionali ASL5. L'interfaccia mostrerà i link corrispondenti. Non creare URL.
+7a. Quando utilizzi una notizia o un articolo per affermare una nomina, un trasferimento, un cambio di direttore o un fatto datato, inserisci la citazione [n] nella stessa frase dell'informazione. Non limitarti a elencare la notizia tra i link finali. Distingui la testata dalla fonte istituzionale e segnala eventuali divergenze.
 8. Mantieni il contesto della conversazione, ma non dare per scontati dettagli non dichiarati.
 8a. CONTINUITÀ CONVERSAZIONALE: interpreta ogni nuovo messaggio insieme ai messaggi precedenti, in ordine cronologico. La domanda più recente dell’assistente può contenere una richiesta di chiarimento ancora in sospeso: quando l’utente risponde con poche parole o una frase breve, collega la risposta a quella domanda e prosegui dal passaggio raggiunto.
 8b. RISPOSTE BREVI: espressioni come “sì”, “no”, “prescrizione medica”, “ho la lettera”, “a Sarzana”, “la seconda” o “quella di prima” non sono nuove domande isolate. Risolvi il riferimento usando la domanda immediatamente precedente, conserva l’argomento e i dettagli già forniti e non chiedere di ripeterli.
@@ -748,7 +749,7 @@ export default {
     const [visitingInfo, leadershipInfo, externalNews] = await Promise.all([
       isVisitingQuestion ? fetchVisitingInfo(userQuestion) : Promise.resolve(null),
       leadershipQuestion ? fetchLeadershipInfo(userQuestion) : Promise.resolve(null),
-      isVisitingQuestion ? Promise.resolve({ items: [], available: false, targetedSearch: false }) : fetchExternalNews(userQuestion)
+      isVisitingQuestion && !leadershipQuestion ? Promise.resolve({ items: [], available: false, targetedSearch: false }) : fetchExternalNews(userQuestion)
     ]);
     const officialSources = [
       ...(visitingInfo ? visitingInfo.sources : []),
@@ -803,7 +804,7 @@ export default {
         visitingHoursAvailable: Boolean(visitingInfo && visitingInfo.available),
         leadershipInfoAvailable: Boolean(leadershipInfo && leadershipInfo.available),
         targetedNewsSearch: Boolean(externalNews.targetedSearch),
-        sources: sourceItems.slice(0, 9).map(item => ({
+        sources: sourceItems.slice(0, 12).map(item => ({
           title: item.title,
           url: item.url,
           domain: item.domain,
