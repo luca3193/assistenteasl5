@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.12.1
+ * Assistente ASL5 2.12.2
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
