@@ -245,29 +245,10 @@ const ASL5_CONTEXT_SUBJECTS = [
 
 function findContextTerms(value, terms) {
   const normalized = normalizeDirectoryText(value);
+  const padded = " " + normalized + " ";
   return terms.filter(term => {
-    const escaped = normalizeDirectoryText(term).replace(/[.*+?^${}()|[\]\\]/g, "\\function buildContextualUserQuestion(messages) {
-  const current = String(messages[messages.length - 1]?.content || "").trim();
-  const normalized = normalizeDirectoryText(current);
-  const words = normalized.split(/\s+/).filter(Boolean);
-  const hasNamedSubject = /\b(geriatr\w*|diabet\w*|cardiolog\w*|gastroenterolog\w*|nefrolog\w*|neurolog\w*|pneumolog\w*|urolog\w*|ortoped\w*|oncolog\w*|pediatr\w*|radiolog\w*|dermatolog\w*|infettiv\w*|ostetric\w*|ginecolog\w*|otorin\w*|rianim\w*|casa (?:della|di) comunita|medico di medicina generale|\bmmg\b|\bpua\b)\b/.test(normalized);
-  const shortFollowUp = current.length <= 120 && words.length <= 8;
-  if (!shortFollowUp || hasNamedSubject) return current;
-
-  const previous = messages
-    .slice(0, -1)
-    .filter(item => item && item.role === "user" && typeof item.content === "string")
-    .slice(-4)
-    .map(item => item.content.trim().slice(0, 260))
-    .filter(Boolean);
-
-  const combined = [...previous, current];
-  const unique = combined.filter((item, index) =>
-    combined.findIndex(other => normalizeDirectoryText(other) === normalizeDirectoryText(item)) === index
-  );
-  return unique.join(" ").slice(-MAX_MESSAGE_LENGTH * 2);
-}");
-    return new RegExp("\\b" + escaped + "\\b").test(normalized);
+    const phrase = normalizeDirectoryText(term);
+    return padded.includes(" " + phrase + " ");
   });
 }
 
@@ -275,7 +256,7 @@ function resolveConversationContext(messages) {
   const currentMessage = messages[messages.length - 1];
   const current = String(currentMessage?.content || "").trim();
   const normalized = normalizeDirectoryText(current);
-  const words = normalized.split(/\\s+/).filter(Boolean);
+  const words = normalized.split(/\s+/).filter(Boolean);
   const previousUserMessages = messages
     .slice(0, -1)
     .filter(item => item && item.role === "user" && typeof item.content === "string")
@@ -283,8 +264,8 @@ function resolveConversationContext(messages) {
   const previousUserText = previousUserMessages.map(item => item.content).join(" ");
   const lastAssistant = [...messages.slice(0, -1)].reverse()
     .find(item => item && item.role === "assistant" && typeof item.content === "string");
-  const assistantAskedClarification = Boolean(lastAssistant && /\\?\\s*$/.test(lastAssistant.content.trim()));
-  const explicitNewTopic = /^(?:a proposito|altra domanda|cambiando argomento|passiamo a|cambio argomento|ora parliamo di|nuovo argomento)\\b/i.test(current);
+  const assistantAskedClarification = Boolean(lastAssistant && /\?\s*$/.test(lastAssistant.content.trim()));
+  const explicitNewTopic = /^(?:a proposito|altra domanda|cambiando argomento|passiamo a|cambio argomento|ora parliamo di|nuovo argomento)\b/i.test(current);
 
   const currentLocations = findContextTerms(current, ASL5_CONTEXT_LOCALITIES);
   const previousLocations = findContextTerms(previousUserText, ASL5_CONTEXT_LOCALITIES);
@@ -299,7 +280,7 @@ function resolveConversationContext(messages) {
     !currentSubjects.some(subject => previousSubjects.includes(subject));
 
   const shortFollowUp = current.length <= 120 && words.length <= 8;
-  const genericFollowUp = /^(?:(?:e|ma|e allora)\\s+)?(?:hai|avete|mi dai|mi dici|mi puoi|numero|telefono|contatto|recapito|orari?|quando|dove|quale|quali|reparto|ambulatorio|la sede|per la sede|indirizzo|apertura|e il numero|e il telefono)\\b/.test(normalized);
+  const genericFollowUp = /^(?:(?:e|ma|e allora)\s+)?(?:hai|avete|mi dai|mi dici|mi puoi|numero|telefono|contatto|recapito|orari?|quando|dove|quale|quali|reparto|ambulatorio|la sede|per la sede|indirizzo|apertura|e il numero|e il telefono)\b/.test(normalized);
   const locationOnlyClarification = assistantAskedClarification &&
     currentLocations.length > 0 && !currentSubjects.length && words.length <= 3;
 
@@ -325,7 +306,6 @@ function resolveConversationContext(messages) {
     continued: true
   };
 }
-
 
 const LEADERSHIP_DEPARTMENTS = [
   { key: "urologia", aliases: ["urologia", "urologo", "urologico"], rid: "67" },
@@ -1039,8 +1019,8 @@ async function searchPublicDirectory(env, question) {
 
 function isBrugnatoASL5Question(question) {
   const q = normalizeDirectoryText(question);
-  return /\\bbrugnato\\b/.test(q) &&
-    /\\b(asl5|asl 5|distretto|sede|sportello|pua|anagrafe|cup|numero|telefono|contatto|serviz\w*|casa della comunita|ambulatorio)\\b/.test(q);
+  return /\bbrugnato\b/.test(q) &&
+    /\b(asl5|asl 5|distretto|sede|sportello|pua|anagrafe|cup|numero|telefono|contatto|serviz\w*|casa della comunita|ambulatorio)\b/.test(q);
 }
 
 async function fetchBrugnatoASL5Info() {
@@ -1052,14 +1032,14 @@ async function fetchBrugnatoASL5Info() {
   ]);
 
   const sourceLine = contact
-    ? (contact.text.match(/Sede di BRUGNATO[^\\n]{0,520}/i) || [""])[0]
+    ? (contact.text.match(/Sede di BRUGNATO[^\n]{0,520}/i) || [""])[0]
     : "";
-  const phoneMatch = sourceLine.match(/telefono\\s*([0-9/ .-]{8,18})/i);
-  const phone = phoneMatch ? phoneMatch[1].replace(/\\D/g, "") : "";
-  const addressMatch = sourceLine.match(/Via\\s+[^-–]{2,70}/i);
-  const address = addressMatch ? addressMatch[0].trim().replace(/\\s+/g, " ") : "Via Bertucci 27";
-  const dateMatch = contact?.text.match(/La Spezia,\\s*(\\d{2}\\/\\d{2}\\/\\d{4})/i);
-  const hoursMatch = sourceLine.match(/successiv\w*\\s+(lunedì[^.]{0,100})/i);
+  const phoneMatch = sourceLine.match(/telefono\s*([0-9/ .-]{8,18})/i);
+  const phone = phoneMatch ? phoneMatch[1].replace(/\D/g, "") : "";
+  const addressMatch = sourceLine.match(/Via\s+[^-–]{2,70}/i);
+  const address = addressMatch ? addressMatch[0].trim().replace(/\s+/g, " ") : "Via Bertucci 27";
+  const dateMatch = contact?.text.match(/La Spezia,\s*(\d{2}\/\d{2}\/\d{4})/i);
+  const hoursMatch = sourceLine.match(/successiv\w*\s+(lunedì[^.]{0,100})/i);
   const hours = hoursMatch ? hoursMatch[1].trim() : "";
 
   const sources = [];
@@ -1599,14 +1579,14 @@ export default {
         details.push("Sì. ASL5 dispone di una sede distrettuale a Brugnato, in " + branch.address + " (Distretto 17).");
         if (branch.phone) {
           details.push("Per lo sportello PUA/Anagrafe di Brugnato il numero pubblicato è " +
-            branch.phone.replace(/^(\\d{4})(\\d+)/, "$1 $2") +
+            branch.phone.replace(/^(\d{4})(\d+)/, "$1 $2") +
             (branch.hours ? " (" + branch.hours + ")" : "") + ".");
         } else {
           details.push("Non è stato possibile recuperare un numero diretto utilizzabile dalla pagina ufficiale in questa consultazione.");
         }
         details.push("Il recapito indicato è riferito allo sportello PUA/Anagrafe, non a tutti i servizi presenti nella sede.");
         return json({
-          answer: details.join("\\n\\n"),
+          answer: details.join("\n\n"),
           model: "brugnato-official-contact",
           externalSourcesAvailable: false,
           institutionalSourcesAvailable: branch.sources.length > 0,
