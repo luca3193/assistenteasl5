@@ -608,6 +608,55 @@ function buildLiberaProfessioneContext(result) {
   return lines.join("\n");
 }
 
+function buildLiberaProfessioneAnswer(result) {
+  if (!result) return "";
+  const matches = Array.isArray(result.matches) ? result.matches : [];
+  if (!matches.length) {
+    return [
+      "Ho consultato il tariffario ASL5 della Libera Professione aggiornato al " + result.documentDate + ", ma non ho trovato una corrispondenza sufficientemente precisa per questa ricerca.",
+      "Non ti indico soltanto il numero di prenotazione: per trovare i professionisti corretti, prova a specificare la specialità (ad esempio otorinolaringoiatria/ORL), il nome del medico oppure la prestazione.",
+      "Quando la ricerca trova una corrispondenza, posso mostrarti professionista, prestazione, tariffa, sede, giorno e fascia oraria.",
+      "Per verificare e prenotare: 0187 604888, lunedì-venerdì 8:00-13:00 e 14:00-17:00; email liberaprofessione@asl5.liguria.it."
+    ].join("\n\n");
+  }
+
+  const groups = new Map();
+  for (const item of matches) {
+    const row = item.row;
+    const key = row.doctor + "|" + row.qualification;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+
+  const lines = [
+    "Ho trovato queste voci nel tariffario ufficiale ASL5 della Libera Professione.",
+    "Documento aggiornato al " + result.documentDate + ".",
+    "Professionisti distinti trovati: " + groups.size + "."
+  ];
+  for (const [key, rows] of groups) {
+    const [doctor, qualification] = key.split("|");
+    lines.push("\n" + doctor + " — " + qualification + ":");
+    for (const row of rows) {
+      lines.push(
+        "- " + row.service + ": €" + row.price +
+        " · " + row.location +
+        " · " + row.day +
+        " · " + row.start + "-" + row.end + "."
+      );
+    }
+  }
+  if (result.totalMatches > matches.length) {
+    lines.push("La ricerca ha trovato " + result.totalMatches + " righe; qui ne mostro " + matches.length + ". L'elenco è quindi parziale.");
+  }
+  lines.push(
+    "Queste sono le agende riportate nel documento alla data indicata: non attestano disponibilità o posti liberi in tempo reale."
+  );
+  lines.push(
+    "Per confermare che l'agenda sia ancora attiva e prenotare: 0187 604888 (lunedì-venerdì 8:00-13:00 e 14:00-17:00) oppure liberaprofessione@asl5.liguria.it."
+  );
+  return lines.join("\n");
+}
+
 function resolveConversationContext(messages) {
   const currentMessage = messages[messages.length - 1];
   const current = String(currentMessage?.content || "").trim();
@@ -2534,7 +2583,9 @@ export default {
     const [visitingInfo, leadershipInfo, externalNews] = await Promise.all([
       isVisitingQuestion ? fetchVisitingInfo(userQuestion) : Promise.resolve(null),
       leadershipQuestion ? fetchLeadershipInfo(userQuestion) : Promise.resolve(null),
-      isVisitingQuestion && !leadershipQuestion ? Promise.resolve({ items: [], available: false, targetedSearch: false }) : fetchExternalNews(userQuestion)
+      liberaProfessioneAsked || (isVisitingQuestion && !leadershipQuestion)
+        ? Promise.resolve({ items: [], available: false, targetedSearch: false })
+        : fetchExternalNews(userQuestion)
     ]);
     const officialSources = [
       ...(visitingInfo ? visitingInfo.sources : []),
@@ -2606,9 +2657,13 @@ export default {
         return json({ error: "Non è stato possibile generare una risposta. Riprova tra poco." }, 502, origin);
       }
 
+      const finalAnswer = liberaProfessioneAsked
+        ? buildLiberaProfessioneAnswer(liberaProfessioneSearch)
+        : answer.trim();
+
       return json({
-        answer: answer.trim(),
-        model: MODEL,
+        answer: finalAnswer,
+        model: liberaProfessioneAsked ? "libera-professione-tariffario" : MODEL,
         externalSourcesAvailable: externalNews.available,
         institutionalSourcesAvailable: officialSources.length > 0,
         visitingHoursAvailable: Boolean(visitingInfo && visitingInfo.available),
