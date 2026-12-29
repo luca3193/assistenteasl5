@@ -893,7 +893,8 @@ function isStaffSessionActive() {
   try {
     const payloadPart = staffSessionToken.split('.')[1];
     if (!payloadPart) throw new Error('Token non valido');
-    const payload = JSON.parse(atob(payloadPart.replace(/-/g, '+').replace(/_/g, '/')));
+    const base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(base64 + '='.repeat((4 - base64.length % 4) % 4)));
     if (!payload.exp || payload.exp * 1000 <= Date.now()) {
       clearStaffSession();
       return false;
@@ -910,6 +911,7 @@ function syncStaffButton() {
   staffButton.textContent = active ? 'Esci area interna' : 'Area interna';
   staffButton.classList.toggle('is-active', active);
   staffButton.setAttribute('aria-pressed', active ? 'true' : 'false');
+  staffButton.setAttribute('aria-label', active ? 'Esci dall’area interna riservata' : 'Accedi all’area interna riservata');
   staffButton.title = active ? 'Disconnetti l’accesso riservato' : 'Accedi con l’identità autorizzata';
 }
 
