@@ -35,6 +35,15 @@ jobs:
             echo "::notice::Aggiungi i repository secrets CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID per abilitare il deploy."
           fi
 
+      - name: Ensure private R2 bucket
+        if: steps.credentials.outputs.configured == 'true'
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: r2 bucket create assistente-asl5-directory
+
       - name: Deploy Worker
         if: steps.credentials.outputs.configured == 'true'
         uses: cloudflare/wrangler-action@v4
