@@ -795,7 +795,7 @@ function normalizeDirectoryRecord(value) {
 
 function isDirectoryLookupQuestion(question) {
   const q = normalizeDirectoryText(question);
-  return /\b(interno|interni|numero|numeri|breve|rubrica|telefono|telefonare|contatto|contatti|chiamare|coordinatore|coordinatrice|segreteria|reparto|ambulatorio|ufficio|fax|sede|indirizzo|nominativo|responsabile|direttore|direttrice|primario|primaria|medicheria|accettazione)\b/.test(q);
+  return /\b(interno|interni|numero|numeri|breve|rubrica|telefono|telefonare|contatto|contatti|chiamare|coordina|coordinatore|coordinatrice|referente|referenti|segreteria|reparto|ambulatorio|ufficio|fax|sede|indirizzo|nominativo|nome|responsabile|direttore|direttrice|primario|primaria|medicheria|accettazione)\b/.test(q);
 }
 
 async function searchInternalDirectory(env, question) {
