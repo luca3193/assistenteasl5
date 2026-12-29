@@ -751,13 +751,17 @@ async function searchPublicDirectory(env, question) {
       const phones = [...new Set([record.number, record.shortSP, record.shortSZ]
         .map(publicPhoneFromDirectoryValue).filter(Boolean))];
       const safeFunction = cleanDirectoryField(record.function, 180).replace(/\s*\([^)]*\)/g, "").trim();
+      const sourceExtensions = [record.number, record.shortSP, record.shortSZ]
+        .map(value => String(value || "").replace(/\D/g, ""))
+        .filter(value => /^[2-5]\d{3}$/.test(value));
       const safeRecord = {
         unit: cleanDirectoryField(record.unit, 180),
         function: safeFunction,
         category: cleanDirectoryField(record.category, 100),
         site: cleanDirectoryField(record.site, 100),
         address: cleanDirectoryField(record.address, 180),
-        phones
+        phones,
+        sourceExtensions
       };
       const fields = {
         unit: normalizeDirectoryText(safeRecord.unit),
@@ -1224,6 +1228,45 @@ export default {
     const publicDirectoryContext = publicDirectoryData
       ? "\n\n" + formatPublicDirectoryContext(publicDirectoryData)
       : "";
+
+    // Una ricerca per interno esatto deve essere risolta dai dati strutturati,
+    // non lasciata alla sola interpretazione generativa del modello.
+    const requestedPublicExtensions = normalizeDirectoryText(userQuestion).match(/\b[2-5]\d{3}\b/g) || [];
+    const exactPublicDirectoryMatches = publicDirectoryData && !publicDirectoryData.error
+      ? publicDirectoryData.records.filter(record =>
+          requestedPublicExtensions.some(extension => (record.sourceExtensions || []).includes(extension)))
+      : [];
+    if (exactPublicDirectoryMatches.length) {
+      const matchLines = exactPublicDirectoryMatches.map(record => {
+        const description = [
+          record.unit ? "Reparto: " + record.unit : "",
+          record.function ? "Funzione: " + record.function : "",
+          record.site ? "Sede: " + record.site : "",
+          record.address ? "Indirizzo: " + record.address : "",
+          record.phones && record.phones.length ? "Telefono: " + record.phones.join(" oppure ") : ""
+        ].filter(Boolean);
+        return "- " + description.join(" · ");
+      });
+      const answer = "Ho trovato l'interno " + requestedPublicExtensions.join(", ") +
+        " nella rubrica ASL5:\n\n" + matchLines.join("\n") +
+        "\n\nIl numero telefonico è stato ricavato applicando la regola di conversione all'interno presente nell'indice.";
+      return json({
+        answer,
+        model: "directory-lookup",
+        externalSourcesAvailable: false,
+        institutionalSourcesAvailable: false,
+        visitingHoursAvailable: false,
+        leadershipInfoAvailable: false,
+        staffMode: false,
+        directoryAvailable: false,
+        directoryMatches: 0,
+        publicDirectoryAvailable: true,
+        publicDirectoryMatches: exactPublicDirectoryMatches.length,
+        targetedNewsSearch: false,
+        sources: []
+      }, 200, origin);
+    }
+
     const [visitingInfo, leadershipInfo, externalNews] = await Promise.all([
       isVisitingQuestion ? fetchVisitingInfo(userQuestion) : Promise.resolve(null),
       leadershipQuestion ? fetchLeadershipInfo(userQuestion) : Promise.resolve(null),
