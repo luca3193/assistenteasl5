@@ -1238,7 +1238,7 @@ async function fetchClinicalServiceRoute(intent) {
     answer += "\n\nLe visite dermatologiche cliniche programmate sono indicate con prenotazione CUP. Per verificare quale percorso sia pertinente al singolo caso, è opportuno confrontarsi con il medico curante.\n\nVuoi che ti indichi i recapiti o i passaggi di prenotazione pubblicati da ASL5?";
   }
 
-  const contactFormat = value => String(value || "").split(" - ").map(number => number.replace(/^(\\d{4})(\\d+)/, "$1 $2")).join(" e ");
+  const contactFormat = value => String(value || "").split(" - ").map(number => number.replace(/^(\d{4})(\d+)/, "$1 $2")).join(" e ");
   const contactPage = intent.id === "psoriasis" || intent.id === "dermatology-general"
     ? pageText("dermatologyContacts")
     : intent.id === "urethritis" ? pageText("urologyContacts") : pageText("infectiousContacts");
@@ -1296,9 +1296,9 @@ function detectClinicalServiceFollowUp(messages) {
     return null;
   }
 
-  const affirmative = /^(si|certo|certamente|ok|va bene|volentieri|procedi|vai|si grazie|si per favore|mostrami|dimmi|indicami)(?:\\s+(grazie|per favore|pure))?$/.test(normalized);
+  const affirmative = /^(si|certo|certamente|ok|va bene|volentieri|procedi|vai|si grazie|si per favore|mostrami|dimmi|indicami)(?:\s+(grazie|per favore|pure))?$/.test(normalized);
   const negative = /^(no|no grazie|non serve|non occorre|lascia stare|non ora)$/.test(normalized);
-  const asksDetails = /\\b(numero|numeri|telefono|telefoni|recapito|recapiti|contatto|contatti|prenot|come faccio|modalita|orari)\\b/.test(normalized);
+  const asksDetails = /\b(numero|numeri|telefono|telefoni|recapito|recapiti|contatto|contatti|prenot\w*|come faccio|modalita|orari)\b/.test(normalized);
   if (!affirmative && !negative && !asksDetails) return null;
 
   const previousUserText = messages.slice(0, -1)
