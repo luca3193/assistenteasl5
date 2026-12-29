@@ -1,4 +1,4 @@
-# Assistente ASL5 2.12.5
+# Assistente ASL5 2.12.6
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -7,6 +7,7 @@ Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e J
 - Interfaccia responsive desktop e smartphone.
 - Guida locale con categorie, risposte e collegamenti alle pagine istituzionali ASL5.
 - Chat conversazionale collegata a Cloudflare Workers AI (Gemma 4 26B A4B), con continuità del contesto nella sessione, riconoscimento delle risposte brevi e fonti locali selezionate usando anche i passaggi precedenti.
+- Le richieste su professionisti, specialità, prestazioni e prezzi della Libera Professione vengono inoltrate al motore AI e al tariffario ufficiale; la scheda locale resta dedicata ai recapiti generali.
 - Consultazione di feed RSS pubblici (Google News e Il Secolo XIX – La Spezia) senza API key e senza crediti AI Gateway; i link alle notizie utilizzate vengono mostrati nella risposta.
 - Priorità alle fonti istituzionali per procedure e indicazioni operative; testate giornalistiche come fonti secondarie per notizie e contesto.
 - Contesto organizzativo ricavato dal Piano Organizzativo Aziendale ASL5 (aggiornamento febbraio 2025), passato al modello solo per domande sull'organigramma e sulle afferenze; non crea una schermata o un elenco consultabile.\n- Dettatura vocale, copia e condivisione dell'intera conversazione, con messaggi di utente e assistente nell'ordine corretto (quando supportate dal browser).
