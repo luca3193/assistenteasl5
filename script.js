@@ -880,7 +880,8 @@ async function sendQuestion(question) {
       response = internalResponse;
       data = internalData;
       staffMode = true;
-    } catch {
+    } catch (error) {
+      if (error && error.name === 'AbortError') throw error;
       staffMode = false;
     }
 
