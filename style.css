@@ -877,3 +877,35 @@ body { height: 100vh; height: 100dvh; }
   .chat-header { min-height: 44px; }
   .chat-compose { padding-top: 6px; padding-bottom: 6px; }
 }
+
+
+/* v2.11.0 — comandi rapidi PWA e accesso interno */
+.update-button, .staff-button {
+  border: 1px solid rgba(255,255,255,.26);
+  border-radius: 10px;
+  padding: 9px 12px;
+  min-height: 36px;
+  color: #eef8f3;
+  background: rgba(255,255,255,.08);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.update-button:hover, .staff-button:hover { background: rgba(255,255,255,.17); }
+.update-button:disabled, .staff-button:disabled { opacity: .58; cursor: wait; }
+.update-button span { display: inline-block; margin-right: 3px; font-size: 15px; line-height: 0; }
+.staff-button.is-active {
+  background: #d9f1e8;
+  color: var(--deep);
+  border-color: #d9f1e8;
+}
+@media (max-width: 520px) {
+  .update-button, .staff-button {
+    min-height: 32px;
+    padding: 6px 7px;
+    border-radius: 8px;
+    font-size: 9px;
+  }
+  .update-button span { font-size: 13px; }
+}
