@@ -270,7 +270,7 @@ function isLiberaProfessioneQuestion(question) {
 }
 
 const LIBERA_PROFESSIONE_STOPWORDS = new Set([
-  "chi", "che", "cosa", "come", "dove", "quando", "quanto", "quali", "quale",
+  "chi", "che", "cosa", "come", "dove", "quando", "quanto", "quali", "quale", "qual", "e",
   "sono", "fa", "fanno", "esercita", "esercitano", "lavora", "lavorano",
   "professionista", "professionisti", "medico", "medici", "dottore", "dottori",
   "prezzo", "prezzi", "costo", "costi", "costa", "costano", "tariffa", "tariffe",
