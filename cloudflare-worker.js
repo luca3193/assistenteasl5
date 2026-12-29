@@ -464,7 +464,7 @@ function searchLiberaProfessioneRecords(question) {
   const coreTokenGroups = tokens
     .filter(token => !locationTokens.includes(token))
     .map(token => [token, ...(LIBERA_PROFESSIONE_SPECIALTY_PREFIXES[token] || [])]);
-  const priceSort = /\b(meno caro|piu economico|piu economica|costa meno|prezzo piu basso|tariffa piu bassa|piu conveniente)\b/.test(normalized);
+  const priceSort = /\b(meno car[oa]|piu economic[oa]|costa meno|prezzo piu basso|tariffa piu bassa|piu convenient[ei])\b/.test(normalized);
 
   const scored = rows.map(row => {
     const doctor = normalizeDirectoryText(row.doctor);
