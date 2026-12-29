@@ -351,8 +351,8 @@ function shouldStartNewTopic(question) {
     /\b(asl5|asl 5|distretto|sede|sportello|pua|anagrafe|cup)\b/.test(normalized) &&
     !locationOnlyClarification;
 
-  return !assistantAskedClarification &&
-    (locationChanged || subjectChanged || completeNewServiceQuestion || explicitFacilityAtNewLocation);
+  return locationChanged || subjectChanged ||
+    (!assistantAskedClarification && (completeNewServiceQuestion || explicitFacilityAtNewLocation));
 }
 
 function findAnswer(question) {
