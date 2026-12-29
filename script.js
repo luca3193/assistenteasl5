@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.12.7
+ * Assistente ASL5 2.12.8
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -1005,8 +1005,11 @@ async function sendQuestion(question) {
   }
 }
 
-questionForm.addEventListener('submit', event => {
+questionForm.addEventListener('submit', async event => {
   event.preventDefault();
+  if (voiceListening || voiceRecognition || voiceRestartTimer) {
+    await stopVoiceDictation();
+  }
   sendQuestion(questionInput.value);
 });
 
@@ -1066,21 +1069,209 @@ shareLastButton.addEventListener('click', async () => {
   }
 });
 
-// Dettatura: usa il riconoscimento vocale integrato nel browser, se disponibile.
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+// Dettatura progressiva in italiano tramite il riconoscimento vocale del browser.
+const SpeechRecognition = window.isSecureContext
+  ? (window.SpeechRecognition || window.webkitSpeechRecognition)
+  : null;
+const voiceStatus = document.getElementById('voiceStatus');
+let voiceRecognition = null;
+let voiceListening = false;
+let voiceBaseText = '';
+let voiceCompletedText = '';
+let voiceSessionFinalText = '';
+let voiceSessionInterimText = '';
+let voiceRestartTimer = null;
+let voiceErrorMessage = '';
+const voiceStopWaiters = [];
+
+function joinVoiceText(first, second) {
+  return [String(first || '').trim(), String(second || '').trim()].filter(Boolean).join(' ');
+}
+
+function renderVoiceInput() {
+  const sessionText = joinVoiceText(voiceSessionFinalText, voiceSessionInterimText);
+  const spokenText = joinVoiceText(voiceCompletedText, sessionText);
+  const completeText = joinVoiceText(voiceBaseText, spokenText);
+  const maxLength = Number(questionInput.maxLength) || 1500;
+  questionInput.value = completeText.slice(0, maxLength);
+  if (document.activeElement === questionInput) {
+    try {
+      questionInput.setSelectionRange(questionInput.value.length, questionInput.value.length);
+    } catch {}
+  }
+}
+
+function updateVoiceButton(isListening) {
+  micButton.classList.toggle('is-listening', isListening);
+  micButton.setAttribute('aria-pressed', String(isListening));
+  micButton.setAttribute('aria-label', isListening ? 'Interrompi dettatura vocale' : 'Avvia dettatura vocale');
+  micButton.title = isListening ? 'Interrompi dettatura vocale' : 'Avvia dettatura vocale';
+  micButton.disabled = !SpeechRecognition || sendButton.disabled;
+}
+
+function updateVoiceStatus(message, isListening = false) {
+  voiceStatus.textContent = message || '';
+  voiceStatus.hidden = !message;
+  voiceStatus.classList.toggle('is-listening', Boolean(message) && isListening);
+}
+
+function resolveVoiceStopWaiters() {
+  while (voiceStopWaiters.length) {
+    const resolve = voiceStopWaiters.shift();
+    resolve();
+  }
+}
+
+function completeVoiceDictation() {
+  updateVoiceButton(false);
+  const hasText = Boolean(joinVoiceText(voiceBaseText, voiceCompletedText));
+  const message = voiceErrorMessage || (hasText
+    ? 'Dettatura completata. Rivedi il testo e premi Invia quando è pronto.'
+    : 'Dettatura terminata. Non ho riconosciuto parole.');
+  updateVoiceStatus(message, false);
+  voiceErrorMessage = '';
+  resolveVoiceStopWaiters();
+}
+
+function startVoiceRecognitionSession() {
+  if (!voiceListening || !SpeechRecognition) return;
+
+  try {
+    const recognition = new SpeechRecognition();
+    voiceRecognition = recognition;
+    voiceSessionFinalText = '';
+    voiceSessionInterimText = '';
+    recognition.lang = 'it-IT';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      if (voiceRecognition === recognition && voiceListening) {
+        updateVoiceStatus('Sto ascoltando. Il browser potrebbe elaborare l’audio online. Tocca il microfono per fermare.', true);
+      }
+    };
+
+    recognition.onresult = event => {
+      if (voiceRecognition !== recognition) return;
+      const finalParts = [];
+      const interimParts = [];
+      for (let i = 0; i < event.results.length; i += 1) {
+        const phrase = event.results[i] && event.results[i][0]
+          ? event.results[i][0].transcript
+          : '';
+        if (!phrase) continue;
+        (event.results[i].isFinal ? finalParts : interimParts).push(phrase);
+      }
+      voiceSessionFinalText = finalParts.join(' ').trim();
+      voiceSessionInterimText = interimParts.join(' ').trim();
+      renderVoiceInput();
+    };
+
+    recognition.onerror = event => {
+      const error = event && event.error ? event.error : '';
+      const messages = {
+        'not-allowed': 'Accesso al microfono negato: autorizzalo nelle impostazioni del browser.',
+        'service-not-allowed': 'Il browser ha bloccato il servizio di riconoscimento vocale.',
+        'audio-capture': 'Non riesco ad accedere al microfono del dispositivo.',
+        'network': 'Connessione non disponibile per il riconoscimento vocale.'
+      };
+      if (messages[error]) {
+        voiceListening = false;
+        voiceErrorMessage = messages[error];
+        showToast(voiceErrorMessage);
+      } else if (error === 'no-speech') {
+        updateVoiceStatus('Non ho rilevato voce: continuo ad ascoltare. Tocca il microfono per fermare.', true);
+      } else if (error && error !== 'aborted') {
+        voiceListening = false;
+        voiceErrorMessage = 'Dettatura interrotta dal browser. Puoi riprovare o scrivere la domanda.';
+        showToast(voiceErrorMessage);
+      }
+    };
+
+    recognition.onend = () => {
+      if (voiceRecognition !== recognition) return;
+      voiceRecognition = null;
+      voiceCompletedText = joinVoiceText(
+        voiceCompletedText,
+        joinVoiceText(voiceSessionFinalText, voiceSessionInterimText)
+      );
+      voiceSessionFinalText = '';
+      voiceSessionInterimText = '';
+      renderVoiceInput();
+
+      if (voiceListening) {
+        updateVoiceStatus('Ricollegamento al riconoscimento vocale…', true);
+        voiceRestartTimer = window.setTimeout(() => {
+          voiceRestartTimer = null;
+          if (voiceListening) startVoiceRecognitionSession();
+        }, 300);
+      } else {
+        completeVoiceDictation();
+      }
+    };
+
+    recognition.start();
+  } catch {
+    voiceRecognition = null;
+    voiceListening = false;
+    voiceErrorMessage = 'Non riesco ad avviare il microfono. Controlla i permessi del browser.';
+    completeVoiceDictation();
+    showToast(voiceErrorMessage);
+  }
+}
+
+function startVoiceDictation() {
+  if (!SpeechRecognition) return;
+  voiceBaseText = questionInput.value.trim();
+  voiceCompletedText = '';
+  voiceSessionFinalText = '';
+  voiceSessionInterimText = '';
+  voiceErrorMessage = '';
+  voiceListening = true;
+  updateVoiceButton(true);
+  updateVoiceStatus('Avvio del microfono…', true);
+  questionInput.focus();
+  startVoiceRecognitionSession();
+}
+
+function stopVoiceDictation() {
+  if (!voiceListening && !voiceRecognition && !voiceRestartTimer) return Promise.resolve();
+
+  voiceListening = false;
+  if (voiceRestartTimer) {
+    window.clearTimeout(voiceRestartTimer);
+    voiceRestartTimer = null;
+  }
+
+  if (!voiceRecognition) {
+    completeVoiceDictation();
+    return Promise.resolve();
+  }
+
+  return new Promise(resolve => {
+    voiceStopWaiters.push(resolve);
+    try {
+      voiceRecognition.stop();
+    } catch {
+      voiceRecognition = null;
+      completeVoiceDictation();
+    }
+  });
+}
+
 if (SpeechRecognition) {
   micButton.addEventListener('click', () => {
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'it-IT'; recognition.interimResults = false; recognition.maxAlternatives = 1;
-    micButton.disabled = true; micButton.textContent = '…';
-    recognition.onresult = event => { questionInput.value = event.results[0][0].transcript; questionInput.focus(); };
-    recognition.onerror = () => showToast('Dettatura non disponibile: riprova o scrivi la domanda');
-    recognition.onend = () => { micButton.disabled = false; micButton.textContent = '⌁'; };
-    recognition.start();
+    if (voiceListening) {
+      stopVoiceDictation().then(() => showToast('Dettatura interrotta. Puoi controllare il testo.'));
+    } else {
+      startVoiceDictation();
+    }
   });
 } else {
   micButton.disabled = true;
-  micButton.title = 'Dettatura vocale non supportata da questo browser';
+  micButton.title = 'Dettatura vocale non supportata in questo browser o contesto';
+  micButton.setAttribute('aria-label', 'Dettatura vocale non supportata');
 }
 
 // Stato di connessione: la guida locale continua a funzionare anche offline.
