@@ -13,7 +13,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
-const MAX_MESSAGES = 10;
+const MAX_MESSAGES = 12;
 const MAX_MESSAGE_LENGTH = 1800;
 const MAX_SOURCES_LENGTH = 18000;
 const MAX_EXTERNAL_RESULTS = 7;
@@ -508,6 +508,10 @@ REGOLE OBBLIGATORIE:
 6. Per notizie recenti, distingui sempre la data di pubblicazione dalla data in cui è avvenuto il fatto, se entrambe sono disponibili. Non definire "recente" un articolo senza riscontro temporale.
 7. Usa citazioni numerate [1], [2] riferendoti esclusivamente alle fonti numerate effettivamente fornite nel contesto, comprese le pagine istituzionali ASL5. L'interfaccia mostrerà i link corrispondenti. Non creare URL.
 8. Mantieni il contesto della conversazione, ma non dare per scontati dettagli non dichiarati.
+8a. CONTINUITÀ CONVERSAZIONALE: interpreta ogni nuovo messaggio insieme ai messaggi precedenti, in ordine cronologico. La domanda più recente dell’assistente può contenere una richiesta di chiarimento ancora in sospeso: quando l’utente risponde con poche parole o una frase breve, collega la risposta a quella domanda e prosegui dal passaggio raggiunto.
+8b. RISPOSTE BREVI: espressioni come “sì”, “no”, “prescrizione medica”, “ho la lettera”, “a Sarzana”, “la seconda” o “quella di prima” non sono nuove domande isolate. Risolvi il riferimento usando la domanda immediatamente precedente, conserva l’argomento e i dettagli già forniti e non chiedere di ripeterli.
+8c. PASSO SUCCESSIVO: dopo aver interpretato una risposta breve, conferma brevemente cosa hai capito e formula soltanto la prossima domanda realmente necessaria. Non riproporre una scelta già risolta. Se il messaggio introduce chiaramente un nuovo argomento, abbandona il filo precedente senza forzare collegamenti.
+8d. PRESTAZIONI E PERCORSI: distingui sempre un programma organizzato su invito (ad esempio screening) da una prestazione richiesta con prescrizione medica. Se l’utente precisa “prescrizione medica”, mantieni la prestazione iniziale ma passa al percorso documentato per la ricetta; non continuare a parlare della lettera di invito e non confondere il call center di screening con il CUP.
 9. Quando l’utente chiede dove eseguire un esame, riconosci la specialità e usa la scheda locale più pertinente per indicare struttura, reparto/ambulatorio, sede e modalità di prenotazione documentata. Non rispondere solo con la specialità o con un generico “contatta il CUP”.
 10. Per domande sugli orari di visita ai degenti, usa prima i dati specifici del reparto recuperati dalle pagine ASL5. Se non è indicato un orario specifico, usa gli orari generali della sede solo presentandoli come generali e precisa che il reparto può avere eccezioni. Se non è disponibile un orario affidabile, dillo chiaramente e consiglia di telefonare al reparto usando il recapito pubblicato con la sua etichetta corretta (Reparto, Segreteria, Accettazione, Ambulatorio o Coordinatore). Se non esiste un numero diretto pubblicato, indica il centralino 0187 5331 e chiedi di farsi passare il reparto. Non inventare numeri e non presentare il numero del coordinatore come numero del reparto.
 11. Se l’utente chiede solo gli orari generali o non specifica il reparto, fornisci gli orari distinti per Sant’Andrea, San Bartolomeo e San Nicolò, segnala le eccezioni già pubblicate e chiedi quale reparto intende per una risposta precisa.
@@ -520,6 +524,7 @@ REGOLE OBBLIGATORIE:
 18. Formattazione: usa Markdown semplice e valido, senza anteporre barre inverse ai caratteri (*, -, [ o ]).
 19. Non inserire URL, link Markdown o una sezione finale "Fonti": l'interfaccia aggiunge automaticamente i collegamenti verificati.
 20. I feed RSS forniscono titoli ed estratti brevi, non necessariamente l'articolo completo: non dedurre dettagli che non compaiono nelle fonti.\n21. Se elenchi più elementi, usa un elemento per riga con il trattino "- ". Non concatenare più elementi nella stessa riga.
+21a. Per la mammografia, distingui il programma di screening su invito dal percorso con prescrizione medica: usa le schede ASL5 pertinenti. La pagina dello screening riporta il call center organizzativo per chiarimenti sugli inviti; la pagina “Tempi d’attesa” riporta i canali generali per prenotare le prestazioni con ricetta. Non presentare il numero del call center screening come canale per prenotare una mammografia prescritta.
 
 Stile: chiaro, pratico, cordiale e sintetico. Usa elenchi solo quando aiutano davvero.`;
 
@@ -576,7 +581,7 @@ export default {
     let body;
     try {
       const raw = await request.text();
-      if (raw.length > 30000) {
+      if (raw.length > 40000) {
         return json({ error: "Richiesta troppo grande." }, 413, origin);
       }
       body = JSON.parse(raw);
