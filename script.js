@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.12.0
+ * Assistente ASL5 2.12.1
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -281,7 +281,7 @@ const AI_BASE = 'https://assistente-asl5-ai.lucameo3193.workers.dev';
 const AI_ENDPOINT = AI_BASE + '/chat';
 const STAFF_AI_ENDPOINT = AI_BASE + '/staff/chat';
 const updateAppButton = document.getElementById('updateAppButton');
-let internalNetworkUnavailable = false;
+let lastSuccessfulRouteMode = null;
 const conversationHistory = [];
 
 function normalize(value) {
@@ -740,45 +740,56 @@ async function sendQuestion(question) {
   addUserMessage(text);
   questionInput.value = '';
   conversationHistory.push({ role: 'user', content: text });
-  const sourceQuestion = getConversationSourceQuestion(text);
+  let sourceQuestion = getConversationSourceQuestion(text);
   assistantStatus.textContent = 'Sto cercando nelle informazioni disponibili…';
   sendButton.disabled = true;
   micButton.disabled = true;
-  const typingIndicator = addTypingIndicator();
+  let typingIndicator = addTypingIndicator();
 
   try {
-    const requestBody = JSON.stringify({
-      messages: conversationHistory.slice(-12),
-      sources: getSourcePayload(sourceQuestion)
-    });
     let response;
     let data;
     let staffMode = false;
+    let requestBody = JSON.stringify({
+      messages: conversationHistory.slice(-12),
+      sources: getSourcePayload(sourceQuestion)
+    });
 
-    // Prima prova il percorso interno protetto da Access (allowlist IP, senza login).
-    // Se il dispositivo è fuori dalla rete autorizzata, la chat usa il percorso pubblico
-    // che non riceve mai dati della rubrica.
-    if (!internalNetworkUnavailable) {
-      try {
-        const internalResponse = await fetch(STAFF_AI_ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: requestBody
-        });
-        if (!internalResponse.ok) throw new Error('Rete interna non autorizzata');
-        const internalData = await internalResponse.json();
-        if (!internalData || !internalData.staffMode || typeof internalData.answer !== 'string') {
-          throw new Error('Percorso interno non disponibile');
-        }
-        response = internalResponse;
-        data = internalData;
-        staffMode = true;
-      } catch {
-        internalNetworkUnavailable = true;
+    // Prova sempre il percorso interno, così la PWA riconosce anche quando torna sulla rete aziendale.
+    // Fuori dalla allowlist IP il Worker rifiuta /staff/chat e la richiesta pubblica non legge il KV.
+    try {
+      const internalResponse = await fetch(STAFF_AI_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: requestBody
+      });
+      if (!internalResponse.ok) throw new Error('Rete interna non autorizzata');
+      const internalData = await internalResponse.json();
+      if (!internalData || !internalData.staffMode || typeof internalData.answer !== 'string') {
+        throw new Error('Percorso interno non disponibile');
       }
+      response = internalResponse;
+      data = internalData;
+      staffMode = true;
+    } catch {
+      staffMode = false;
     }
 
     if (!staffMode) {
+      // Non trasferire al modello pubblico messaggi o risposte che possono contenere
+      // numeri/nominativi restituiti dalla rubrica durante una precedente sessione interna.
+      if (lastSuccessfulRouteMode === 'internal') {
+        document.getElementById('clearChat').click();
+        addUserMessage(text);
+        conversationHistory.push({ role: 'user', content: text });
+        sourceQuestion = text;
+        typingIndicator = addTypingIndicator();
+        showToast('Fuori dalla rete aziendale: nuova conversazione pubblica separata');
+      }
+      requestBody = JSON.stringify({
+        messages: conversationHistory.slice(-12),
+        sources: getSourcePayload(sourceQuestion)
+      });
       response = await fetch(AI_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -795,6 +806,7 @@ async function sendQuestion(question) {
       throw new Error('Non ho ricevuto una risposta valida. Riprova.');
     }
 
+    lastSuccessfulRouteMode = staffMode ? 'internal' : 'public';
     assistantStatus.textContent = staffMode
       ? (data.directoryAvailable ? 'Rete interna · rubrica consultata' : 'Rete interna · rubrica non ancora caricata')
       : (data.institutionalSourcesAvailable ? 'Risposta generata · pagine ASL5 consultate' : (data.externalSourcesAvailable ? 'Risposta generata · feed RSS consultati' : 'Risposta generata · guida ASL5'));
@@ -844,6 +856,7 @@ document.getElementById('clearChat').addEventListener('click', () => {
   bubble.append(kicker, title, p); welcome.appendChild(bubble); chatPanel.appendChild(welcome);
   lastAssistantMessageText = '';
   conversationHistory.length = 0;
+  lastSuccessfulRouteMode = null;
   copyLastButton.disabled = true; shareLastButton.disabled = true;
   assistantStatus.textContent = 'Ricerca nella guida locale';
 });
