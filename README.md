@@ -176,7 +176,7 @@ Per una richiesta sul numero della Casa della Comunità Spoke di Luni, il Worker
 
 ## Gestione dei nuovi argomenti 2.12.2
 
-- Il pulsante **Nuovo argomento** chiude il filo corrente, svuota i messaggi e azzera il contesto usato dall'assistente.
+- Il pulsante **Nuovo argomento** chiude il filo corrente, svuota i messaggi e azzera il contesto usato dall'assistente. Se è in corso una risposta, la richiesta viene annullata: il messaggio della conversazione precedente non può ricomparire dopo il reset.
 - La selezione di una categoria avvia un argomento separato.
 - Quando l'utente introduce una nuova sede o un nuovo servizio, l'applicazione apre automaticamente un nuovo argomento e avvisa che il contesto precedente è stato escluso.
 - Il backend mantiene il contesto per risposte brevi di chiarimento (ad esempio la sede o il tipo di reparto richiesto), ma invia al modello soltanto l'ultimo messaggio quando rileva un cambio di località o di servizio.
