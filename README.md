@@ -58,9 +58,9 @@ La rubrica telefonica interna è conservata separatamente in Workers KV privato.
 
 ## Accesso interno senza schermata di login
 
-L'app prova automaticamente `/staff/chat`. Il Worker controlla l'indirizzo IP pubblico della richiesta tramite `CF-Connecting-IP` e lo confronta con la variabile segreta `ASL5_INTERNAL_IP_CIDRS`, configurata nelle impostazioni Cloudflare del Worker. Non viene mostrata nessuna schermata di login. Se il dispositivo si trova fuori dagli IP autorizzati, l'app ripiega su `/chat` e la rubrica non viene consultata.
+L'app prova automaticamente `/staff/chat`. Il Worker controlla l'indirizzo IP pubblico della richiesta tramite `CF-Connecting-IP` e lo confronta con il Secret `ASL5_INTERNAL_IP_CIDRS`. Il nome del Secret è dichiarato in `[secrets].required` in `wrangler.toml`, così Wrangler lo verifica durante il deploy. Non viene mostrata nessuna schermata di login. Se il dispositivo si trova fuori dagli IP autorizzati, l'app ripiega su `/chat` e la rubrica non viene consultata.
 
-Per l'attivazione occorre impostare in Cloudflare Workers & Pages → Assistente ASL5 AI → Settings → Variables and Secrets la variabile `ASL5_INTERNAL_IP_CIDRS` con l'IP/CIDR pubblico della rete aziendale (ad esempio `203.0.113.42/32`, solo come formato di esempio). Non usare gli IP locali `10.x.x.x` o `192.168.x.x`: serve l'IP pubblico di uscita, da rilevare da un computer collegato alla rete ASL5 o da chiedere al personale IT. La variabile non va inserita in GitHub.
+Per l'attivazione, imposta in Cloudflare Workers & Pages → Assistente ASL5 AI → Settings → Variables and Secrets un **Secret** chiamato `ASL5_INTERNAL_IP_CIDRS`, con l'IP/CIDR pubblico della rete aziendale (ad esempio `203.0.113.42/32`, solo come formato di esempio). In alternativa, da terminale autenticato con Wrangler: `npx wrangler secret put ASL5_INTERNAL_IP_CIDRS`. Non usare IP locali `10.x.x.x` o `192.168.x.x`: serve l'IP pubblico di uscita, da rilevare da un computer collegato alla rete ASL5 o da chiedere al personale IT. Il valore non va inserito in GitHub né in `wrangler.toml`.
 
 Facoltativamente, `ASL5_DIRECTORY_ADMIN_IP_CIDRS` può restringere gli upload a una rete/IP amministrativa più specifica. Se è vuota, ogni IP autorizzato alla consultazione può anche importare un nuovo indice.
 
