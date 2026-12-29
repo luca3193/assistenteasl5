@@ -1,4 +1,4 @@
-# Assistente ASL5 2.8.0
+# Assistente ASL5 2.9.0
 
 Applicazione web indipendente e installabile (PWA), realizzata con HTML, CSS e JavaScript vanilla. Non richiede Android Studio né Android SDK.
 
@@ -108,3 +108,12 @@ I numeri telefonici restituiti dall'assistente sono resi selezionabili con colle
 ## Interfaccia semplificata 2.8.0
 
 L'interfaccia mette la chat al centro della schermata. La navigazione per argomenti, i numeri utili e i collegamenti istituzionali sono raccolti in un pannello secondario espandibile sotto la conversazione; la schermata iniziale non mostra più colonne laterali o schede informative concorrenti. Il campo di domanda e la conversazione hanno più spazio sia su desktop sia su smartphone.
+
+
+## Chat aggiornata 2.9.0
+
+- Messaggi utente e assistente con bolle e gerarchia visiva più chiara.
+- Orario locale associato a ogni messaggio.
+- Indicatore animato mentre l'assistente sta preparando la risposta.
+- Compositore sticky con fondo sfumato e supporto alle safe-area degli smartphone.
+- Area di scrittura ottimizzata per tastiera mobile e touch.
