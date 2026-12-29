@@ -979,10 +979,10 @@ function buildConversationTranscript() {
 
   const transcript = messages.map(message => {
     const speaker = message.role === 'user' ? 'TU' : 'ASSISTENTE ASL5';
-    return speaker + ':\\n' + message.content.trim();
-  }).join('\\n\\n────────────────────────\\n\\n');
+    return speaker + ':\n' + message.content.trim();
+  }).join('\n\n────────────────────────\n\n');
 
-  return 'ASSISTENTE ASL5\\nTrascrizione completa della conversazione\\n\\n' + transcript;
+  return 'ASSISTENTE ASL5\nTrascrizione completa della conversazione\n\n' + transcript;
 }
 
 copyLastButton.addEventListener('click', async () => {
