@@ -8,6 +8,7 @@ on:
       - "cloudflare-worker.js"
       - "wrangler.toml"
       - ".github/workflows/deploy-worker.yml"
+      - "scripts/**"
   workflow_dispatch:
 
 permissions:
@@ -34,6 +35,18 @@ jobs:
             echo "configured=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Aggiungi i repository secrets CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID per abilitare il deploy."
           fi
+
+      - name: Set up Python
+        if: steps.credentials.outputs.configured == 'true'
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Extract official ASL5 intramoenia tariffario
+        if: steps.credentials.outputs.configured == 'true'
+        run: |
+          python -m pip install --disable-pip-version-check pdfplumber==0.11.9
+          python scripts/build_libera_professione_data.py --output libera-professione-data.js
 
       - name: Deploy Worker
         if: steps.credentials.outputs.configured == 'true'
