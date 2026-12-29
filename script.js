@@ -8,11 +8,23 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.12.4
+ * Assistente ASL5 2.12.5
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
 const KNOWLEDGE_BASE = [
+  {
+    id: 'libera-professione', title: 'Libera professione intramoenia (ALPI)', category: 'Prenotazioni e prestazioni a pagamento',
+    keywords: ['libera professione', 'libero professionale', 'attività libero professionale', 'intramoenia', 'intra moenia', 'alpi', 'visite a pagamento', 'prestazioni a pagamento', 'prenotazione libera professione', 'numero libera professione'],
+    paragraphs: [
+      'Per prenotare visite ed esami in libera professione intramoenia presso ASL5, il numero dedicato è 0187 604888. Il servizio telefonico è attivo dal lunedì al venerdì, dalle 8:00 alle 13:00 e dalle 14:00 alle 17:00.',
+      'In alternativa, puoi scrivere a liberaprofessione@asl5.liguria.it lasciando il tuo recapito telefonico: gli operatori potranno ricontattarti.',
+      'ASL5 indica due sportelli dedicati: Ospedale San Bartolomeo di Sarzana, piano 0 – accettazione; Ospedale Sant’Andrea di La Spezia, piano terra – Sportello Attenzione al Pubblico. Gli sportelli sono aperti nel pomeriggio dalle 14:00 alle 19:00 per prenotazioni e pagamenti.',
+      'La libera professione intramoenia è un percorso distinto dal CUP regionale per le prestazioni con ticket: riguarda prestazioni a pagamento e consente di scegliere lo specialista senza impegnativa del Servizio Sanitario Nazionale.'
+    ],
+    links: [{label:'Libera Professione intramoenia – ASL5', url:'https://www.asl5.liguria.it/PerilCittadino/LiberaProfessione.aspx'}],
+    source: 'ASL5 Spezzino · Libera Professione intramoenia (pagina aggiornata 09/01/2026)'
+  },
   {
     id: 'cup-prenotazioni', title: 'Prenotare visite ed esami: CUP', category: 'Prenotazioni e CUP',
     keywords: ['prenotare', 'prenotazione', 'prenotazioni', 'cup', 'visita', 'visite', 'esame', 'esami', 'appuntamento', 'telefono', 'numero', 'sportello', 'farmacia', 'ricetta', 'impegnativa'],
@@ -312,7 +324,8 @@ const CHAT_SUBJECTS = [
   'acne', 'melanoma', 'malattie infettive', 'ostetricia', 'ginecologia',
   'otorinolaringoiatria', 'rianimazione', 'casa della comunita',
   'casa di comunita', 'medico di medicina generale', 'medico di base',
-  'ambulatorio di prossimita', 'cup', 'anagrafe', 'pua'
+  'ambulatorio di prossimita', 'cup', 'anagrafe', 'pua',
+  'libera professione', 'intramoenia', 'alpi', 'visite a pagamento'
 ];
 
 function findChatTerms(value, terms) {
@@ -360,6 +373,16 @@ function shouldStartNewTopic(question) {
 
   return locationChanged || subjectChanged ||
     (!assistantAskedClarification && (completeNewServiceQuestion || explicitFacilityAtNewLocation));
+}
+
+function findDedicatedServiceAnswer(question) {
+  const query = normalize(question);
+  const explicitALPI = ['libera professione', 'libero professionale', 'intramoenia', 'intra moenia', 'alpi']
+    .some(term => query.includes(term));
+  const paidPrestations = query.includes('a pagamento') &&
+    ['visita', 'visite', 'esami', 'prestazioni'].some(term => query.includes(term));
+  if (!explicitALPI && !paidPrestations) return null;
+  return KNOWLEDGE_BASE.find(item => item.id === 'libera-professione') || null;
 }
 
 function findAnswer(question) {
@@ -856,6 +879,16 @@ async function sendQuestion(question) {
   addUserMessage(text);
   questionInput.value = '';
   conversationHistory.push({ role: 'user', content: text });
+
+  const dedicatedServiceAnswer = findDedicatedServiceAnswer(text);
+  if (dedicatedServiceAnswer) {
+    assistantStatus.textContent = 'Fonte istituzionale ASL5 · Libera professione';
+    addAssistantAnswer(dedicatedServiceAnswer, text);
+    conversationHistory.push({ role: 'assistant', content: lastAssistantMessageText.slice(0, 1800) });
+    questionInput.focus();
+    return;
+  }
+
   let sourceQuestion = getConversationSourceQuestion(text);
   assistantStatus.textContent = 'Sto cercando nelle informazioni disponibili…';
   sendButton.disabled = true;
