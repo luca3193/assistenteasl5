@@ -8,7 +8,7 @@ if (bootOpenButton) {
 
 
 /*
- * Assistente ASL5 2.12.3
+ * Assistente ASL5 2.12.4
  * La guida locale alimenta la chat Cloudflare AI con schede e collegamenti verificati.
  * Aggiornare le informazioni solo dopo verifica sulle pagine istituzionali.
  */
@@ -276,6 +276,7 @@ const shareLastButton = document.getElementById('shareLast');
 const toast = document.getElementById('toast');
 const assistantStatus = document.getElementById('assistantStatus');
 let lastAssistantMessageText = '';
+const visibleConversation = [];
 let toastTimer = null;
 const AI_BASE = 'https://assistente-asl5-ai.lucameo3193.workers.dev';
 const AI_ENDPOINT = AI_BASE + '/chat';
@@ -419,6 +420,7 @@ function addUserMessage(text) {
   addMessageTime(bubble);
   wrapper.appendChild(bubble);
   chatPanel.appendChild(wrapper);
+  visibleConversation.push({ role: 'user', content: String(text).trim() });
   scrollChat();
 }
 
@@ -481,6 +483,7 @@ function addAssistantAnswer(answer, originalQuestion) {
   chatPanel.appendChild(wrapper);
 
   lastAssistantMessageText = [answer ? answer.title : 'Risposta non trovata', ...(answer ? answer.paragraphs : ['Consulta il portale ufficiale ASL5.']), 'Fonti: ' + sources.map(s => s.url).join(' | ')].join('\n\n');
+  visibleConversation.push({ role: 'assistant', content: lastAssistantMessageText });
   copyLastButton.disabled = false;
   shareLastButton.disabled = false;
   scrollChat();
@@ -527,6 +530,7 @@ function resetConversation(showNotice = false, abortPending = true) {
   questionInput.value = '';
   lastAssistantMessageText = '';
   conversationHistory.length = 0;
+  visibleConversation.length = 0;
   lastSuccessfulRouteMode = null;
   copyLastButton.disabled = true;
   shareLastButton.disabled = true;
@@ -833,6 +837,7 @@ function addAssistantAIAnswer(answerText, question, webSources = []) {
     : localLinks.map(source => source.url).join(' | ');
   lastAssistantMessageText = String(answerText || '').replace(/\\([\\*_{}\[\]()#+.!>~-])/g, '$1') +
     (displayedSources ? '\n\nFonti: ' + displayedSources : '');
+  visibleConversation.push({ role: 'assistant', content: lastAssistantMessageText });
   copyLastButton.disabled = false;
   shareLastButton.disabled = false;
   scrollChat();
@@ -965,20 +970,48 @@ document.querySelectorAll('[data-question]').forEach(button => {
 
 document.getElementById('clearChat').addEventListener('click', () => resetConversation(true));
 
+function buildConversationTranscript() {
+  const messages = visibleConversation.filter(message =>
+    message && (message.role === 'user' || message.role === 'assistant') &&
+    typeof message.content === 'string' && message.content.trim()
+  );
+  if (!messages.length) return '';
+
+  const transcript = messages.map(message => {
+    const speaker = message.role === 'user' ? 'TU' : 'ASSISTENTE ASL5';
+    return speaker + ':\\n' + message.content.trim();
+  }).join('\\n\\n────────────────────────\\n\\n');
+
+  return 'ASSISTENTE ASL5\\nTrascrizione completa della conversazione\\n\\n' + transcript;
+}
+
 copyLastButton.addEventListener('click', async () => {
-  if (!lastAssistantMessageText) return;
-  try { await navigator.clipboard.writeText(lastAssistantMessageText); showToast('Risposta copiata'); }
-  catch { showToast('Copia non disponibile in questo browser'); }
+  const transcript = buildConversationTranscript();
+  if (!transcript) return;
+  try {
+    await navigator.clipboard.writeText(transcript);
+    showToast('Conversazione copiata');
+  } catch {
+    showToast('Copia non disponibile in questo browser');
+  }
 });
 
 shareLastButton.addEventListener('click', async () => {
-  if (!lastAssistantMessageText) return;
+  const transcript = buildConversationTranscript();
+  if (!transcript) return;
   if (navigator.share) {
-    try { await navigator.share({ title: 'Assistente ASL5', text: lastAssistantMessageText }); }
-    catch (error) { if (error && error.name !== 'AbortError') showToast('Condivisione non riuscita'); }
+    try {
+      await navigator.share({ title: 'Conversazione - Assistente ASL5', text: transcript });
+    } catch (error) {
+      if (error && error.name !== 'AbortError') showToast('Condivisione non riuscita');
+    }
   } else {
-    try { await navigator.clipboard.writeText(lastAssistantMessageText); showToast('Testo copiato: puoi incollarlo dove preferisci'); }
-    catch { showToast('Condivisione non disponibile in questo browser'); }
+    try {
+      await navigator.clipboard.writeText(transcript);
+      showToast('Conversazione copiata: puoi incollarla dove preferisci');
+    } catch {
+      showToast('Condivisione non disponibile in questo browser');
+    }
   }
 });
 
