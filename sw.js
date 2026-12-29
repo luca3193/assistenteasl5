@@ -1,7 +1,7 @@
 'use strict';
-const CACHE_NAME = 'assistente-asl5-v2.10.3';
+const CACHE_NAME = 'assistente-asl5-v2.11.0';
 const APP_SHELL = [
-  './', './index.html', './style.css', './script.js?v=2.10.3', './manifest.webmanifest',
+  './', './index.html', './style.css', './script.js?v=2.11.0', './manifest.webmanifest',
   './assets/icon.svg'
 ];
 self.addEventListener('install', event => {
@@ -23,4 +23,9 @@ self.addEventListener('fetch', event => {
       return response;
     }).catch(() => caches.match('./index.html'));
   }));
+});
+
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
