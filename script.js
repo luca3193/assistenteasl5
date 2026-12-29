@@ -629,7 +629,7 @@ function addAssistantAIAnswer(answerText, question, webSources = []) {
     } catch {
       return false;
     }
-  }).slice(0, 7) : [];
+  }) : [];
 
   const localLinks = [];
   if (!safeWebSources.length) {
@@ -643,39 +643,54 @@ function addAssistantAIAnswer(answerText, question, webSources = []) {
     }));
   }
 
-  if (safeWebSources.length || localLinks.length) {
-    const sourceHeading = document.createElement('div');
-    sourceHeading.className = 'message-kicker';
-    const hasOfficialSources = safeWebSources.some(source => source.type === 'Fonte istituzionale');
-    const hasNewsSources = safeWebSources.some(source => source.type === 'Testata giornalistica');
-    sourceHeading.textContent = hasOfficialSources && hasNewsSources ? 'FONTI CONSULTATE' : (hasOfficialSources ? 'FONTI ASL5 CONSULTATE' : (safeWebSources.length ? 'FONTI ONLINE CONSULTATE' : 'FONTI ISTITUZIONALI'));
-    bubble.appendChild(sourceHeading);
+  const officialWebSources = safeWebSources.filter(source => source.type === 'Fonte istituzionale');
+  const externalWebSources = safeWebSources.filter(source => source.type !== 'Fonte istituzionale');
 
-    const links = document.createElement('div');
-    links.className = 'answer-links';
+  if (safeWebSources.length) {
+    const appendSourceGroup = (headingText, groupSources) => {
+      if (!groupSources.length) return;
+      const sourceHeading = document.createElement('div');
+      sourceHeading.className = 'message-kicker';
+      sourceHeading.textContent = headingText;
+      bubble.appendChild(sourceHeading);
 
-    if (safeWebSources.length) {
-      safeWebSources.forEach((source, index) => {
+      const links = document.createElement('div');
+      links.className = 'answer-links';
+      groupSources.forEach(source => {
         const a = document.createElement('a');
         a.href = source.url;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        const sourceType = source.type ? source.type + ' · ' : '';
+        const sourceNumber = safeWebSources.indexOf(source) + 1;
         const publisher = source.publisher ? ' — ' + source.publisher : '';
         const date = source.publishedDate ? ' · ' + source.publishedDate : '';
-        a.textContent = '[' + (index + 1) + '] ' + sourceType + (source.title || source.domain || 'Apri fonte') + publisher + date + ' ↗';
+        const typeLabel = source.type === 'Fonte istituzionale'
+          ? 'ASL5'
+          : (source.type || 'Fonte esterna');
+        a.textContent = '[' + sourceNumber + '] ' + typeLabel + ' · ' +
+          (source.title || source.domain || 'Apri fonte') + publisher + date + ' ↗';
         links.appendChild(a);
       });
-    } else {
-      localLinks.forEach(source => {
-        const a = document.createElement('a');
-        a.href = source.url;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.textContent = source.label + ' ↗';
-        links.appendChild(a);
-      });
-    }
+      bubble.appendChild(links);
+    };
+
+    appendSourceGroup('FONTI ISTITUZIONALI ASL5', officialWebSources);
+    appendSourceGroup('NOTIZIE E FONTI ESTERNE', externalWebSources);
+  } else if (localLinks.length) {
+    const sourceHeading = document.createElement('div');
+    sourceHeading.className = 'message-kicker';
+    sourceHeading.textContent = 'FONTI ISTITUZIONALI ASL5';
+    bubble.appendChild(sourceHeading);
+    const links = document.createElement('div');
+    links.className = 'answer-links';
+    localLinks.forEach(source => {
+      const a = document.createElement('a');
+      a.href = source.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = source.label + ' ↗';
+      links.appendChild(a);
+    });
     bubble.appendChild(links);
   } else {
     const fallback = document.createElement('a');
@@ -688,14 +703,14 @@ function addAssistantAIAnswer(answerText, question, webSources = []) {
 
   const meta = document.createElement('div');
   meta.className = 'answer-source';
-  const hasInstitutionalSources = safeWebSources.some(source => source.type === 'Fonte istituzionale');
-  const hasNewsSources = safeWebSources.some(source => source.type === 'Testata giornalistica');
+  const hasInstitutionalSources = officialWebSources.length > 0;
+  const hasNewsSources = externalWebSources.length > 0;
   meta.textContent = hasInstitutionalSources
     ? (hasNewsSources
-      ? 'Risposta basata sulle informazioni ASL5 e su fonti esterne. Per orari, sedi e procedure prevalgono le pagine istituzionali.'
+      ? 'Risposta basata sulle informazioni ASL5 e su notizie/fonti esterne. Per orari, sedi e procedure prevalgono le pagine istituzionali.'
       : 'Risposta basata sulla guida locale e sulle pagine istituzionali ASL5 consultate.')
-    : (safeWebSources.length
-      ? 'Risposta generata con AI usando la guida ASL5 e feed RSS pubblici. I risultati esterni possono essere parziali; le fonti istituzionali prevalgono per procedure e indicazioni operative.'
+    : (hasNewsSources
+      ? 'Risposta generata con AI usando fonti esterne e la guida ASL5 disponibile. Le notizie possono essere parziali: verifica sempre il contenuto originale.'
       : 'Risposta generata con AI usando la guida informativa locale e le fonti istituzionali disponibili. I feed esterni potrebbero non aver restituito notizie pertinenti.');
   bubble.appendChild(meta);
 
