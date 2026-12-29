@@ -283,6 +283,7 @@ const STAFF_AI_ENDPOINT = AI_BASE + '/staff/chat';
 const updateAppButton = document.getElementById('updateAppButton');
 let lastSuccessfulRouteMode = null;
 const conversationHistory = [];
+let activeRequestController = null;
 
 function normalize(value) {
   return String(value || '').toLocaleLowerCase('it-IT').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -497,7 +498,11 @@ function setActiveCategory(question) {
   });
 }
 
-function resetConversation(showNotice = false) {
+function resetConversation(showNotice = false, abortPending = true) {
+  if (abortPending && activeRequestController) {
+    activeRequestController.abort();
+    activeRequestController = null;
+  }
   chatPanel.replaceChildren();
   const welcome = document.createElement('article');
   welcome.className = 'message message-assistant welcome-message';
@@ -846,6 +851,8 @@ async function sendQuestion(question) {
   sendButton.disabled = true;
   micButton.disabled = true;
   let typingIndicator = addTypingIndicator();
+  const requestController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  activeRequestController = requestController;
 
   try {
     let response;
@@ -862,7 +869,8 @@ async function sendQuestion(question) {
       const internalResponse = await fetch(STAFF_AI_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: requestBody
+        body: requestBody,
+        signal: requestController ? requestController.signal : undefined
       });
       if (!internalResponse.ok) throw new Error('Rete interna non autorizzata');
       const internalData = await internalResponse.json();
@@ -880,7 +888,7 @@ async function sendQuestion(question) {
       // Non trasferire al modello pubblico messaggi o risposte che possono contenere
       // numeri/nominativi restituiti dalla rubrica durante una precedente sessione interna.
       if (lastSuccessfulRouteMode === 'internal') {
-        resetConversation(false);
+        resetConversation(false, false);
         addUserMessage(text);
         conversationHistory.push({ role: 'user', content: text });
         sourceQuestion = text;
@@ -894,7 +902,8 @@ async function sendQuestion(question) {
       response = await fetch(AI_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: requestBody
+        body: requestBody,
+        signal: requestController ? requestController.signal : undefined
       });
       try { data = await response.json(); }
       catch { throw new Error('Il servizio ha restituito una risposta non leggibile.'); }
@@ -913,6 +922,7 @@ async function sendQuestion(question) {
       : (data.institutionalSourcesAvailable ? 'Risposta generata · pagine ASL5 consultate' : (data.externalSourcesAvailable ? 'Risposta generata · feed RSS consultati' : 'Risposta generata · guida ASL5'));
     addAssistantAIAnswer(data.answer.trim(), sourceQuestion, data.sources || []);
   } catch (error) {
+    if (error && error.name === 'AbortError') return;
     console.error('Assistente ASL5 AI:', error);
     const localAnswer = findAnswer(sourceQuestion);
     if (localAnswer) {
@@ -926,6 +936,7 @@ async function sendQuestion(question) {
     }
   } finally {
     typingIndicator.remove();
+    if (activeRequestController === requestController) activeRequestController = null;
     sendButton.disabled = false;
     micButton.disabled = !SpeechRecognition;
     questionInput.focus();
