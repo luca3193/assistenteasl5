@@ -4,10 +4,8 @@ compatibility_date = "2026-12-28"
 workers_dev = true
 keep_vars = true
 
-# Archivio privato della rubrica: bucket R2 non pubblico, accessibile solo dal Worker.
-[[r2_buckets]]
-binding = "ASL5_DIRECTORY"
-bucket_name = "assistente-asl5-directory"
+# Workers KV privato per indice telefonico e PDF originale.
+# Il primo deploy crea il namespace e aggiunge qui il suo ID.
 
 [ai]
 binding = "AI"
